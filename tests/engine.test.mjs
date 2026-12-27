@@ -3802,4 +3802,18 @@ test('로컬 오프라인 전용 모드 전환 및 외부 참조/온라인 코�
   assert.ok(serverSrc.includes('node:sea'));
   assert.ok(serverSrc.includes('--lan'));
   assert.ok(serverSrc.includes('--no-open'));
+
+  for (const rel of [
+    'local-assets/master/MusicMaster.json',
+    'local-assets/master/LiveMaster.json',
+    'local-assets/master/MusicCourseMaster.json',
+    'local-assets/master/CourseTrophies.json',
+    'local-assets/another.json',
+  ]) {
+    assert.equal(fs.existsSync(rel), true, 'missing ' + rel);
+  }
+  const musicSkeletonDirs = fs.readdirSync('local-assets/music', { withFileTypes: true }).filter((d) => d.isDirectory());
+  assert.ok(musicSkeletonDirs.length >= 400);
+  const sampleFiles = fs.readdirSync('local-assets/music/' + musicSkeletonDirs[0].name);
+  assert.deepEqual(sampleFiles, ['.gitkeep']);
 });

@@ -70,6 +70,23 @@ async function main() {
 
   console.log('[3/4] 내장 정적 에셋 수집 및 SEA 설정 생성 중...');
   const assets = await collectEmbeddedDistAssets(DIST);
+  const localAssetsRoot = path.join(ROOT, 'local-assets');
+  const masterRelKeys = [
+    'master/MusicMaster.json',
+    'master/LiveMaster.json',
+    'master/MusicCourseMaster.json',
+    'master/CourseTrophies.json',
+    'another.json',
+  ];
+  for (const relKey of masterRelKeys) {
+    const absPath = path.join(localAssetsRoot, relKey);
+    try {
+      await fs.access(absPath);
+      assets[relKey] = absPath;
+    } catch {
+      // ignore missing optional master file
+    }
+  }
   const exeName = process.platform === 'win32' ? 'yumesute.exe' : 'yumesute';
   const outExePath = path.join(RELEASE_DIR, exeName);
   await fs.rm(outExePath, { force: true });
@@ -102,18 +119,10 @@ async function main() {
    - ${exeName} 파일을 더블클릭하면 로컬 전용 서버(127.0.0.1)가 자동으로 시작되고 기본 브라우저가 열립니다.
    - 별도의 Node.js 설치가 필요하지 않습니다.
 
-2. 게임 에셋 배치 방법 (필수)
-   - ${exeName} 와 같은 폴더(또는 상위 폴더)에 게임 에셋 폴더를 배치하세요:
-     - local-assets/  (또는 .pages-assets/)
-       ├─ master/
-       │   ├─ MusicMaster.json
-       │   ├─ LiveMaster.json
-       │   ├─ MusicCourseMaster.json
-       │   └─ CourseTrophies.json
-       ├─ another.json
-       └─ music/
-           └─ {id}/ ...
-   - 커스텀 채보 폴더는 실행 파일 옆 music/{id}/ 에 두면 자동 스캔됩니다.
+2. 게임 에셋 배치 안내
+   - master/*.json 및 another.json 은 실행 파일에 기본 내장되어 있습니다.
+   - 실제 음원·이미지·채보 파일은 ${exeName} 옆의 local-assets/music/{id}/ 폴더에 배치하세요.
+     (커스텀 채보 폴더는 실행 파일 옆 music/{id}/ 에 두면 자동 스캔됩니다.)
 
 3. CLI 옵션
    - ${exeName} --lan            같은 Wi-Fi 모바일 기기 접속 허용 (0.0.0.0)

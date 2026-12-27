@@ -5,8 +5,9 @@ node_modules/
 .sea-build/
 dist/
 release/
-local-assets/
-music/
+local-assets/music/*/*
+!local-assets/music/*/.gitkeep
+/music/
 .r2-staging/
 .pages-assets/
 .env

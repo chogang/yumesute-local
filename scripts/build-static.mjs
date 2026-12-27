@@ -29,6 +29,7 @@ async function copyDirRecursive(srcDir, destDir) {
   const entries = await fs.readdir(srcDir, { withFileTypes: true });
   let count = 0;
   for (const ent of entries) {
+    if (ent.name === '.gitkeep') continue;
     const src = path.join(srcDir, ent.name);
     const dest = path.join(destDir, ent.name);
     if (ent.isDirectory()) {
@@ -42,36 +43,52 @@ async function copyDirRecursive(srcDir, destDir) {
 }
 
 async function bundleLocalGameAssets() {
-  let activeRoot = null;
+  let masterRoot = null;
   for (const dir of LOCAL_ASSET_DIRS) {
     try {
       await fs.access(path.join(dir, 'master', 'MusicMaster.json'));
-      activeRoot = dir;
+      masterRoot = dir;
       break;
     } catch {
       // try next
     }
   }
-  if (!activeRoot) {
+  if (!masterRoot) {
     throw new Error('통합할 로컬 게임 에셋(master/MusicMaster.json)을 찾을 수 없습니다.');
   }
-  let copied = 0;
-  for (const sub of ['master', 'music']) {
-    const srcSub = path.join(activeRoot, sub);
+  let musicRoot = null;
+  for (const dir of LOCAL_ASSET_DIRS) {
     try {
-      await fs.access(srcSub);
-      copied += await copyDirRecursive(srcSub, path.join(DIST, sub));
+      await fs.access(path.join(dir, 'music', '1', 'music.mp3'));
+      musicRoot = dir;
+      break;
     } catch {
-      // ignore missing optional subdir
+      try {
+        await fs.access(path.join(dir, 'music', '1', 'cover_thumb.webp'));
+        musicRoot = dir;
+        break;
+      } catch {
+        // try next
+      }
     }
   }
+
+  let copied = 0;
   try {
-    await fs.copyFile(path.join(activeRoot, 'another.json'), path.join(DIST, 'another.json'));
+    copied += await copyDirRecursive(path.join(masterRoot, 'master'), path.join(DIST, 'master'));
+  } catch {
+    // ignore missing optional subdir
+  }
+  try {
+    await fs.copyFile(path.join(masterRoot, 'another.json'), path.join(DIST, 'another.json'));
     copied += 1;
   } catch {
     // ignore missing another.json
   }
-  return { activeRoot, copied };
+  if (musicRoot) {
+    copied += await copyDirRecursive(path.join(musicRoot, 'music'), path.join(DIST, 'music'));
+  }
+  return { activeRoot: musicRoot || masterRoot, copied };
 }
 
 const ROOT_FILES = [

@@ -4,9 +4,10 @@ WORKDIR /app
 COPY package.json server.mjs index.html styles.css manifest.webmanifest icon.svg sw.js app-icon.webp app-icon-192.png app-icon-512.png ./
 COPY src ./src
 COPY assets ./assets
+COPY local-assets ./local-assets
 
-# Mount local game assets directory at runtime:
-# docker run -p 8080:8080 -v /path/to/.pages-assets:/app/local-assets:ro yumesute-local
+# Mount actual music media/charts at runtime (master/*.json and music/{id}/ skeleton are included):
+# docker run -p 8080:8080 -v /path/to/music:/app/local-assets/music:ro yumesute-local
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=8080

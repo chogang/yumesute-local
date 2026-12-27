@@ -12,17 +12,18 @@
 
 ## ローカルアセットの配置
 
-著作権のあるゲームアセット（音源・ジャケット・マスター・譜面）はリポジトリに含まれていません。プロジェクトルートまたは実行ファイルの隣に以下の構成で配置してください（`--assets <パス>` または環境変数 `LOCAL_ASSETS_DIR` でも指定可能）。
+- **リポジトリ同梱**: `local-assets/master/*.json`、`local-assets/another.json`、および `local-assets/music/{id}/` のフォルダ構成（`.gitkeep`）は同梱されています（`master/` と `another.json` は `yumesute.exe` にもフォールバックとして内蔵されます）。
+- **未同梱（各自で配置）**: 著作権のある音源・画像・譜面ファイル（`music.mp3`, `musicpreview.mp3`, `cover.webp`, `cover_thumb.webp`, `background.webp`, `music_config.txt`, `1.txt`〜`5.txt`）は含まれていません。各 `local-assets/music/{id}/` フォルダに配置するか、`--assets <パス>` / `LOCAL_ASSETS_DIR` で指定してください。
 
 ```text
-local-assets/   （または .pages-assets/）
-├─ master/
+local-assets/
+├─ master/                  # 同梱済み
 │  ├─ MusicMaster.json
 │  ├─ LiveMaster.json
 │  ├─ MusicCourseMaster.json
 │  └─ CourseTrophies.json
-├─ another.json
-└─ music/{id}/...
+├─ another.json             # 同梱済み
+└─ music/{id}/              # フォルダ構成のみ同梱（実際の音源・画像・譜面を配置）
 ```
 
 - カスタム譜面・音源はプロジェクトルートまたは実行ファイル隣の `music/{id}/` フォルダに配置すると自動スキャンされます。
@@ -71,7 +72,7 @@ npm run build:exe
 - **Docker**:
   ```bash
   docker build -t yumesute-local .
-  docker run -d -p 8080:8080 -v /path/to/local-assets:/app/local-assets:ro yumesute-local
+  docker run -d -p 8080:8080 -v /path/to/music:/app/local-assets/music:ro yumesute-local
   ```
 
 ## テスト

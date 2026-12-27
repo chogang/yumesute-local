@@ -12,17 +12,18 @@
 
 ## 로컬 에셋 배치 방법
 
-저작권이 있는 게임 에셋(음원, 자켓, 마스터, 채보)은 저장소에 포함되어 있지 않습니다. 프로젝트 루트 또는 실행 파일 옆에 아래 구조로 에셋 폴더를 배치하세요 (`--assets <경로>` 또는 `LOCAL_ASSETS_DIR` 환경변수로 직접 지정 가능).
+- **기본 포함**: `local-assets/master/*.json`, `local-assets/another.json` 및 `local-assets/music/{id}/` 폴더 구조(`.gitkeep`)는 저장소에 포함되어 있습니다. (`master/`와 `another.json`은 `yumesute.exe` 내부에도 폴백으로 내장됩니다.)
+- **미포함 (직접 배치 필요)**: 저작권이 있는 음원·이미지·채보 파일(`music.mp3`, `musicpreview.mp3`, `cover.webp`, `cover_thumb.webp`, `background.webp`, `music_config.txt`, `1.txt`~`5.txt`)은 포함되어 있지 않습니다. 각 `local-assets/music/{id}/` 폴더 안에 직접 배치하거나 `--assets <경로>` / `LOCAL_ASSETS_DIR`로 지정하세요.
 
 ```text
-local-assets/   (또는 .pages-assets/)
-├─ master/
+local-assets/
+├─ master/                  # 포함됨
 │  ├─ MusicMaster.json
 │  ├─ LiveMaster.json
 │  ├─ MusicCourseMaster.json
 │  └─ CourseTrophies.json
-├─ another.json
-└─ music/{id}/...
+├─ another.json             # 포함됨
+└─ music/{id}/              # 폴더 구조만 포함 (실제 음원·이미지·채보 파일 배치)
 ```
 
 - 사용자 커스텀 채보·음원은 프로젝트 루트 또는 실행 파일 옆 `music/{id}/` 폴더에 두면 자동으로 스캔됩니다.
@@ -71,7 +72,7 @@ npm run build:exe
 - **Docker**:
   ```bash
   docker build -t yumesute-local .
-  docker run -d -p 8080:8080 -v /path/to/local-assets:/app/local-assets:ro yumesute-local
+  docker run -d -p 8080:8080 -v /path/to/music:/app/local-assets/music:ro yumesute-local
   ```
 
 ## 테스트

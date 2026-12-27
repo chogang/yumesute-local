@@ -12,17 +12,18 @@ A standalone local/offline runner for the Yumesute (Sirius) web app. All externa
 
 ## Local Assets Setup
 
-Copyrighted game assets (audio, jackets, masters, charts) are not included in this repository. Place your local assets folder next to the project root or executable (or pass `--assets <path>` / `LOCAL_ASSETS_DIR`):
+- **Included**: `local-assets/master/*.json`, `local-assets/another.json`, and the `local-assets/music/{id}/` folder skeleton (`.gitkeep` placeholders) are included in the repository (and `master/` + `another.json` are embedded as fallback inside `yumesute.exe`).
+- **Excluded (bring your own)**: Copyrighted audio, images, and charts (`music.mp3`, `musicpreview.mp3`, `cover.webp`, `cover_thumb.webp`, `background.webp`, `music_config.txt`, `1.txt`–`5.txt`) are not included. Place them into each matching `local-assets/music/{id}/` folder (or point to an external assets root via `--assets <path>` / `LOCAL_ASSETS_DIR`):
 
 ```text
-local-assets/   (or .pages-assets/)
-├─ master/
+local-assets/
+├─ master/                  # Included
 │  ├─ MusicMaster.json
 │  ├─ LiveMaster.json
 │  ├─ MusicCourseMaster.json
 │  └─ CourseTrophies.json
-├─ another.json
-└─ music/{id}/...
+├─ another.json             # Included
+└─ music/{id}/              # Folder skeleton included; add media/charts here
 ```
 
 - Custom user charts/audio can also be placed in `music/{id}/` next to the project root or executable for automatic scanning.
@@ -71,7 +72,7 @@ npm run build:exe
 - **Docker**:
   ```bash
   docker build -t yumesute-local .
-  docker run -d -p 8080:8080 -v /path/to/local-assets:/app/local-assets:ro yumesute-local
+  docker run -d -p 8080:8080 -v /path/to/music:/app/local-assets/music:ro yumesute-local
   ```
 
 ## Tests

@@ -265,6 +265,12 @@ async function fetchSiriusAsset(relPath) {
       return fs.readFile(resolved);
     }
   }
+  if (IS_SEA) {
+    const embedded = readEmbeddedSeaAsset(cleanRel);
+    if (embedded) {
+      return embedded.data;
+    }
+  }
   const err = new Error(`로컬 에셋을 찾을 수 없습니다: ${cleanRel}`);
   err.statusCode = 404;
   throw err;
@@ -273,6 +279,18 @@ async function fetchSiriusAsset(relPath) {
 async function detectPrimaryLocalAssetDir() {
   for (const baseDir of LOCAL_ASSET_DIRS) {
     if (await fileExists(path.join(baseDir, 'master', 'MusicMaster.json'))) {
+      return baseDir;
+    }
+  }
+  return null;
+}
+
+async function detectPrimaryMusicAssetDir() {
+  for (const baseDir of LOCAL_ASSET_DIRS) {
+    if (
+      (await fileExists(path.join(baseDir, 'music', '1', 'music.mp3'))) ||
+      (await fileExists(path.join(baseDir, 'music', '1', 'cover_thumb.webp')))
+    ) {
       return baseDir;
     }
   }
@@ -642,7 +660,8 @@ server.listen(PORT, HOST, async () => {
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
   const localUrl = `http://127.0.0.1:${actualPort}`;
-  const activeAssetDir = await detectPrimaryLocalAssetDir();
+  const activeMasterDir = await detectPrimaryLocalAssetDir();
+  const activeMusicDir = await detectPrimaryMusicAssetDir();
   console.log(`Yumesute Mobile Web App (${IS_SEA ? 'Standalone EXE' : 'Local Offline Edition'}) running:`);
   console.log(`  Local:   ${localUrl}`);
   if (HOST === '0.0.0.0') {
@@ -651,10 +670,11 @@ server.listen(PORT, HOST, async () => {
     }
   }
   console.log(`  Local music folder: ${LOCAL_MUSIC_DIR}`);
-  if (activeAssetDir) {
-    console.log(`  Local assets root:  ${activeAssetDir}`);
+  console.log(`  Local master root:  ${activeMasterDir || (IS_SEA ? 'embedded' : 'not found')}`);
+  if (activeMusicDir) {
+    console.log(`  Local music root:   ${activeMusicDir}`);
   } else {
-    console.warn(`  [Warning] master/MusicMaster.json not found in local asset directories.`);
+    console.warn(`  [Warning] Actual media/charts not found in local-assets/music/{id}/.`);
   }
   if (SHOULD_AUTO_OPEN) {
     openBrowserUrl(localUrl);
