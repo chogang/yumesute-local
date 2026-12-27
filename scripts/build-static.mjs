@@ -20,6 +20,8 @@ const LOCAL_ASSET_DIRS = [
   path.join(ROOT, 'local-assets'),
   path.join(ROOT, '.pages-assets'),
   path.join(ROOT, '.r2-staging'),
+  path.resolve(ROOT, '..', 'local-assets'),
+  path.resolve(ROOT, '..', '.pages-assets'),
 ];
 
 async function copyDirRecursive(srcDir, destDir) {

@@ -28,6 +28,8 @@ const LOCAL_ASSET_DIRS = [
   path.join(ROOT, '.pages-assets'),
   path.join(ROOT, '.cache', 'sirius'),
   path.join(ROOT, '.r2-staging'),
+  path.resolve(ROOT, '..', 'local-assets'),
+  path.resolve(ROOT, '..', '.pages-assets'),
 ];
 const OUT_FILE = path.join(ROOT, 'assets', 'chart-stats.json');
 

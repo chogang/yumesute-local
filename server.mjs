@@ -79,10 +79,12 @@ const LOCAL_ASSET_DIRS = [
       path.join(APP_ROOT, '.r2-staging'),
       APP_ROOT,
       path.join(APP_ROOT, '.cache', 'sirius'),
+      path.resolve(APP_ROOT, '..', 'local-assets'),
+      path.resolve(APP_ROOT, '..', '.pages-assets'),
       ...(IS_SEA
         ? [
-            path.resolve(APP_ROOT, '..', 'local-assets'),
-            path.resolve(APP_ROOT, '..', '.pages-assets'),
+            path.resolve(APP_ROOT, '..', '..', 'local-assets'),
+            path.resolve(APP_ROOT, '..', '..', '.pages-assets'),
           ]
         : []),
     ].filter(Boolean)

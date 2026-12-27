@@ -21,6 +21,8 @@ const LOCAL_ASSET_DIRS = [
   path.join(ROOT, '.pages-assets'),
   path.join(ROOT, '.r2-staging'),
   path.join(ROOT, '.cache', 'sirius'),
+  path.resolve(ROOT, '..', 'local-assets'),
+  path.resolve(ROOT, '..', '.pages-assets'),
 ];
 
 const STRICT_CSP =
