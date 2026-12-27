@@ -1,0 +1,20 @@
+{
+  "name": "yumesute-sirius-mobile",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "유메스테(ユメステ / Sirius) 3대 소실점 실측 원근법 + 멀티터치 리듬게임 모바일 웹 앱",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node scripts/build-static.mjs",
+    "build:standalone": "node scripts/build-static.mjs --bundle-assets",
+    "build:exe": "node scripts/build-exe.mjs",
+    "preview:static": "node scripts/preview-static.mjs",
+    "generate:stats": "node scripts/generate-chart-stats.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

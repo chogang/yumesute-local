@@ -1,0 +1,2127 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#141824" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="ユメステ" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>ユメステ</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./app-icon.webp" type="image/webp" />
+    <link rel="apple-touch-icon" href="./app-icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- 공용 5난이도 4각 다이아몬드 그라데이션 정의 -->
+    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
+      <defs>
+        <linearGradient id="lampClearGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FCE14B" />
+          <stop offset="100%" stop-color="#EACB4F" />
+        </linearGradient>
+        <linearGradient id="lampFcGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FAD0E2" />
+          <stop offset="100%" stop-color="#EDACCA" />
+        </linearGradient>
+        <linearGradient id="lampApGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#9B8ADD" />
+          <stop offset="50%" stop-color="#F5A4D0" />
+          <stop offset="100%" stop-color="#97D5EE" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <div id="appRoot" class="app-root">
+      <!-- ==================== 1. SONG SELECT SCREEN ==================== -->
+      <section id="lobbyView" class="screen lobby-screen active" aria-label="악곡 선택 화면">
+        <!-- 공연장 로비 공간 배경 레이어 -->
+        <div class="lobby-scene-bg" aria-hidden="true">
+          <div id="lobbyAmbientJacket" class="lobby-ambient-jacket"></div>
+          <div class="lobby-scene-scrim"></div>
+          <div class="lobby-scene-beams"></div>
+        </div>
+
+        <!-- 단일 행 상단 공통 헤더 -->
+        <header class="lobby-topbar">
+          <div class="topbar-left">
+            <h1 id="lobbyScreenHeading" class="screen-heading" data-i18n="lobby.heading">악곡 선택</h1>
+
+            <div id="songCategorySwitch" class="category-switch" role="tablist" aria-label="악곡 카테고리 선택">
+              <button type="button" class="cat-tab active" data-source-tab="sirius">
+                <span data-i18n="lobby.catSirius">정규 곡</span>
+                <span class="cat-count tnum" id="siriusCountBadge">…</span>
+              </button>
+              <button type="button" class="cat-tab" data-source-tab="yaneura">
+                <span data-i18n="lobby.catYaneura">ヤネウラ</span>
+                <span class="cat-count tnum" id="yaneuraCountBadge">…</span>
+              </button>
+            </div>
+
+            <div id="courseCategorySwitch" class="category-switch course-cat-switch hidden" role="tablist" aria-label="코스 카테고리 선택">
+              <button type="button" class="cat-tab active" data-course-group="official">
+                <span data-i18n="course.tabOfficial">공식 코스</span>
+              </button>
+              <button type="button" class="cat-tab" data-course-group="custom">
+                <span data-i18n="course.tabCustomGroup">커스텀 코스</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="topbar-center">
+            <button type="button" id="btnToggleFilters" class="top-tool-btn" aria-expanded="false">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M7 12h10M10 18h4" />
+              </svg>
+              <span data-i18n="lobby.filterBtn">필터</span>
+              <span class="tool-badge tnum hidden" id="filterActiveCount">0</span>
+            </button>
+
+            <button type="button" id="btnOpenSortFilter" class="top-tool-btn" data-i18n-title="lobby.sortTooltip" title="정렬 기준 변경">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" />
+              </svg>
+              <span id="sortSummaryBadge">ID ↑</span>
+            </button>
+
+            <button type="button" id="btnToggleCourseFilters" class="top-tool-btn course-only-ctrl hidden" aria-expanded="false">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M7 12h10M10 18h4" />
+              </svg>
+              <span data-i18n="lobby.filterBtn">필터</span>
+              <span class="tool-badge tnum hidden" id="courseFilterActiveCount">0</span>
+            </button>
+          </div>
+
+          <div class="topbar-right">
+            <button type="button" id="btnOpenProfile" class="player-stat-btn" data-i18n-title="lobby.profileTooltip" title="플레이어 레이팅 · 별 획득률 · 백업 관리">
+              <span class="pstat-item">
+                <span class="pstat-lbl">RATE</span>
+                <strong class="pstat-val pstat-rate-val tnum" id="headerRateChip">0.00</strong>
+              </span>
+              <span class="pstat-divider" aria-hidden="true"></span>
+              <span class="pstat-item star">
+                <svg id="headerStarIcon" class="ui-icon star-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="headerStarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#fcd34d" />
+                      <stop offset="50%" stop-color="#d97706" />
+                      <stop offset="100%" stop-color="#92400e" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M12 3v12.5a3.5 3.5 0 1 1-2-3.16V6.2l7-1.7v3.2l-5 1.2V3z" fill="url(#headerStarGrad)" stroke="none" />
+                </svg>
+                <strong class="pstat-val tnum" id="headerStarChip">0.00%</strong>
+              </span>
+            </button>
+
+            <div class="utility-menu-wrap">
+              <button type="button" id="btnOpenUtilityMenu" class="top-icon-btn menu-btn" aria-expanded="false" data-i18n-title="menu.title" data-i18n-aria="menu.title" title="메뉴" aria-label="메뉴">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </button>
+
+              <!-- 보조 기능 통합 팝오버 메뉴 -->
+              <div id="utilityMenuPopover" class="utility-popover hidden" role="menu" aria-label="보조 메뉴">
+                <div class="up-section-label" data-i18n="menu.viewMode">목록 표시 방식</div>
+                <div class="up-view-switch" role="group" aria-label="목록 표시 방식">
+                  <button type="button" class="up-seg-btn active" data-view-mode="list">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+                    </svg>
+                    <span data-i18n="menu.list">리스트</span>
+                  </button>
+                  <button type="button" class="up-seg-btn" data-view-mode="folder">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    </svg>
+                    <span data-i18n="menu.folder">폴더</span>
+                  </button>
+                </div>
+
+                <div class="up-divider"></div>
+
+                <div class="up-section-label" data-i18n="options.themeLabel">화면 테마</div>
+                <div class="up-view-switch" role="group" aria-label="화면 테마">
+                  <button type="button" class="up-seg-btn active" data-theme-opt="dark" data-i18n="options.themeDark">다크</button>
+                  <button type="button" class="up-seg-btn" data-theme-opt="light" data-i18n="options.themeLight">라이트</button>
+                </div>
+
+                <div class="up-divider"></div>
+
+                <div class="up-section-label" data-i18n="menu.language">언어</div>
+                <div class="up-lang-switch" role="group" aria-label="Language">
+                  <button type="button" class="up-seg-btn active" data-lang="ko">한국어</button>
+                  <button type="button" class="up-seg-btn" data-lang="en">EN</button>
+                  <button type="button" class="up-seg-btn" data-lang="ja">日本語</button>
+                </div>
+
+                <div class="up-divider"></div>
+
+                <button type="button" id="btnSoundToggle" class="up-menu-item active" role="menuitemcheckbox" aria-checked="true" aria-pressed="true">
+                  <svg class="ui-icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M11 5 6 9H3v6h3l5 4z" />
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.8a9 9 0 0 1 0 12.4" />
+                  </svg>
+                  <svg class="ui-icon icon-sound-off hidden" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M11 5 6 9H3v6h3l5 4z" />
+                    <path d="m21 9-6 6m0-6 6 6" />
+                  </svg>
+                  <span data-i18n="menu.sound">사운드</span>
+                  <span class="up-state-pill tnum" id="soundToggleState">ON</span>
+                </button>
+
+                <button type="button" id="btnOpenOptions" class="up-menu-item" role="menuitem">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                  <span data-i18n="menu.options">옵션</span>
+                </button>
+
+                <button type="button" id="btnOpenImport" class="up-menu-item" role="menuitem">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                  </svg>
+                  <span data-i18n="menu.import">파일 불러오기</span>
+                </button>
+
+                <button type="button" id="btnRefreshCatalog" class="up-menu-item" role="menuitem">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+                  </svg>
+                  <span data-i18n="menu.refresh">곡 목록 새로고침</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- 중앙 2열 무대 공간 (좌측 53% 악곡 리스트 / 우측 47% 프리뷰·난이도·기록) -->
+        <main class="lobby-stage">
+          <!-- 좌측: 악곡 리스트 -->
+          <div class="song-list-pane">
+            <!-- 폴더 그룹 바 & 활성 필터 요약 스트립 -->
+            <div id="lobbyContextBar" class="lobby-context-bar hidden">
+              <div id="folderBar" class="folder-bar hidden" aria-label="폴더 분류 기준">
+                <div class="folder-group-pills">
+                  <button type="button" class="ctx-pill active" data-folder-by="level" data-i18n="lobby.folderLevel">레벨</button>
+                  <button type="button" class="ctx-pill" data-folder-by="troupe" data-i18n="lobby.folderTroupe">극단</button>
+                  <button type="button" class="ctx-pill" data-folder-by="coverType" data-i18n="lobby.folderType">유형</button>
+                  <button type="button" class="ctx-pill" data-folder-by="bookmark" data-i18n="lobby.folderBookmark">즐겨찾기</button>
+                </div>
+                <button type="button" id="btnToggleAllFolders" class="ctx-reset-btn" data-i18n="lobby.expandAll">모두 펼치기</button>
+              </div>
+
+              <div id="activeFilterStrip" class="active-filter-strip hidden">
+                <span id="activeFilterSummary">전체 표시</span>
+                <button type="button" id="btnQuickResetFilters" class="ctx-reset-btn" data-i18n="lobby.reset">초기화</button>
+              </div>
+            </div>
+
+            <div id="songList" class="song-list" role="listbox" aria-label="악곡 목록"></div>
+
+            <div id="courseContextBar" class="lobby-context-bar course-context-bar hidden"></div>
+            <div id="courseList" class="song-list course-list hidden" role="listbox" data-i18n-aria="course.screenHeading" aria-label="코스 목록"></div>
+          </div>
+
+          <!-- 우측: 악곡 정보 단말기 + 원형 난이도 선택 + 간결한 기록 -->
+          <aside class="preview-pane">
+            <div class="music-terminal song-only-pane">
+              <div class="terminal-topbar">
+                <span class="terminal-code">MUSIC INFORMATION</span>
+                <div class="terminal-actions">
+                  <button type="button" id="btnPreviewAudio" class="term-action-btn">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="7 5 19 12 7 19 7 5" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span id="btnPreviewAudioText" data-i18n="lobby.preview">미리듣기</span>
+                  </button>
+                  <button type="button" id="btnBookmarkCurrent" class="term-icon-btn" data-i18n-title="lobby.bookmarkCurrent" data-i18n-aria="lobby.bookmarkCurrent" title="현재 곡 북마크" aria-label="현재 곡 북마크">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="terminal-body-row">
+                <div class="terminal-jacket-stage">
+                  <div class="terminal-jacket-frame">
+                    <img id="launchCoverImg" class="terminal-jacket-img hidden" alt="곡 커버 아트" />
+                  </div>
+                </div>
+
+                <div class="terminal-meta-bar">
+                  <div class="term-meta-tags">
+                    <span class="term-type-tag" id="launchCoverTypeTag">ORIGINAL</span>
+                    <span class="term-troupe-tag hidden" id="launchTroupeTag"></span>
+                    <span class="term-duration-tag tnum hidden" id="launchDurationTag"></span>
+                  </div>
+                  <div class="term-title-group">
+                    <h2 class="marquee-clip"><span class="marquee-track"><span id="launchSongTitle" class="marquee-text" data-i18n="lobby.loadingSong">불러오는 중…</span></span></h2>
+                    <p class="marquee-clip"><span class="marquee-track"><span id="launchSongArtist" class="marquee-text">World Dai Star</span></span></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5개 원형 난이도 선택 버튼 -->
+            <div id="diffSelectorRow" class="diff-circle-row song-only-pane" role="radiogroup" aria-label="난이도 선택">
+              <button type="button" class="diff-circle-btn" data-diff-select="1">
+                <span class="dc-level tnum">—</span>
+                <span class="dc-name">NORMAL</span>
+              </button>
+              <button type="button" class="diff-circle-btn" data-diff-select="2">
+                <span class="dc-level tnum">—</span>
+                <span class="dc-name">HARD</span>
+              </button>
+              <button type="button" class="diff-circle-btn" data-diff-select="3">
+                <span class="dc-level tnum">—</span>
+                <span class="dc-name">EXTRA</span>
+              </button>
+              <button type="button" class="diff-circle-btn" data-diff-select="4">
+                <span class="dc-level tnum">—</span>
+                <span class="dc-name">STELLA</span>
+              </button>
+              <button type="button" class="diff-circle-btn is-olivier" data-diff-select="5">
+                <span class="dc-level tnum">—</span>
+                <span class="dc-name">OLIVIER</span>
+              </button>
+            </div>
+
+            <!-- 선곡 화면 채보 밀도 · 레이팅 간결 표시 (옵션 선택 시 활성화) -->
+            <div id="lobbyPreviewWidget" class="lobby-preview-widget song-only-pane hidden" role="button" tabindex="0" aria-label="채보 밀도 및 레이팅 요약 (좌우 슬라이드로 전환, 클릭하여 상세 보기)"></div>
+
+            <!-- 1~2줄 간결한 최고 기록 스트립 -->
+            <div id="launchBestRecord" class="preview-record-strip song-only-pane">
+              <span class="pr-label" data-i18n="lobby.bestRecordLabel">최고 달성률</span>
+              <strong class="pr-acc muted tnum">---.--%</strong>
+              <span class="pr-sub" data-i18n="lobby.unplayed">미플레이</span>
+            </div>
+
+            <div id="courseDetailPane" class="course-detail-pane hidden"></div>
+
+            <p id="launchStatusMsg" class="launch-status hidden"></p>
+          </aside>
+        </main>
+
+        <!-- 고정 하단 조작 영역 -->
+        <footer class="lobby-bottombar">
+          <div class="bottombar-left">
+            <button type="button" id="btnRandomSong" class="bottom-util-btn song-only-ctrl">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+              </svg>
+              <span data-i18n="lobby.random">랜덤</span>
+            </button>
+
+            <button type="button" id="btnOpenBookmarks" class="bottom-util-btn song-only-ctrl">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z" />
+              </svg>
+              <span data-i18n="lobby.bookmarks">즐겨찾기</span>
+            </button>
+
+            <button type="button" id="btnOpenCourseModal" class="bottom-util-btn song-only-ctrl">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4zM5 6H3v2a3 3 0 0 0 3 3M19 6h2v2a3 3 0 0 1-3 3" />
+              </svg>
+              <span data-i18n="course.btnLabel">단위 · 코스</span>
+            </button>
+
+            <button type="button" id="btnBackToSongs" class="bottom-util-btn course-only-ctrl hidden">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+              <span data-i18n="course.backToSongs">악곡 선택</span>
+            </button>
+
+            <button type="button" id="btnNewCustomCourseBar" class="bottom-util-btn course-only-ctrl hidden">
+              <span data-i18n="course.createBtn">+ 새 자작 코스</span>
+            </button>
+
+            <button type="button" id="btnImportCourseBar" class="bottom-util-btn course-only-ctrl hidden">
+              <span data-i18n="course.importBtn">불러오기</span>
+            </button>
+          </div>
+
+          <div class="bottombar-right">
+            <div id="courseBottomControls" class="course-bottom-controls course-only-ctrl hidden"></div>
+
+            <button type="button" id="btnOpenChartInfo" class="bottom-icon-btn song-only-ctrl" data-i18n-title="lobby.chartAnalysisTitle" data-i18n-aria="lobby.chartAnalysisTitle" title="채보 밀도 · 레이팅 분석" aria-label="채보 밀도 · 레이팅 분석">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20V11M10 20V4M16 20v-8M21 20v-5" />
+              </svg>
+            </button>
+
+            <button type="button" id="btnOpenQuickSettings" class="bottom-icon-btn" data-i18n-title="lobby.playSettingsTitle" data-i18n-aria="lobby.playSettingsTitle" title="플레이 설정" aria-label="플레이 설정">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span id="lobbyOffsetBadge" class="lobby-offset-badge hidden tnum" aria-hidden="true"></span>
+            </button>
+
+            <button type="button" id="btnStartLive" class="play-cta-btn">
+              <svg class="ui-icon play-cta-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="7 4 20 12 7 20 7 4" fill="currentColor" stroke="none" />
+              </svg>
+              <span id="btnStartLiveText">PLAY</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ==================== 2. LIVE PLAY SCREEN (PRESERVED) ==================== -->
+      <section id="playView" class="screen play-screen" aria-label="리듬게임 라이브 스테이지">
+        <canvas id="stageCanvas" aria-label="12레인 리듬게임 스테이지 캔버스"></canvas>
+
+        <!-- 상단 미니멀 HUD (곡 진행바 & 점수 제거, 정확도/콤보는 캔버스 우측 중상단 표시) -->
+        <header class="live-hud minimal">
+          <div class="hud-left">
+            <div class="hud-song-line">
+              <span class="hud-diff" id="hudDiffBadge">EXTRA</span>
+              <span class="hud-course-badge hidden" id="hudCourseBadge">TRACK 1/3</span>
+              <strong id="hudSongTitle">Stellarium Overture</strong>
+              <span class="hud-hispeed hidden" id="hudHiSpeedBadge">1.0×</span>
+            </div>
+            <div class="life-bar-wrap" aria-label="라이프 게이지">
+              <div class="life-bar-fill" id="hudLifeFill" style="width: 100%"></div>
+              <span class="life-bar-text" id="hudLifeText">LIFE 1000</span>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <button type="button" id="btnPauseLive" class="pause-btn" aria-label="일시정지">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none" />
+                <rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- 세로 화면 안내 배너 -->
+        <div id="portraitHint" class="portrait-hint hidden">
+          <span>가로 모드에서 12레인을 더 넓게 터치할 수 있습니다</span>
+          <button type="button" id="btnDismissPortraitHint" aria-label="안내 닫기">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 3-VP 실측 검증 랩 전용 하단 플로팅 툴바 -->
+        <div id="labToolbar" class="lab-toolbar hidden">
+          <button type="button" class="lab-btn active" id="labBtnSnapshot">스냅샷 u고정</button>
+          <button type="button" class="lab-btn active" id="labBtnGuides">소실점 가이드</button>
+          <button type="button" class="lab-btn active" id="labBtnCompare">궤적비교 k=6.0</button>
+          <button type="button" class="lab-btn active" id="labBtnLift">부양 0.095</button>
+          <button type="button" class="lab-btn" id="labBtnPivot">축(P)</button>
+          <button type="button" class="lab-btn" id="labBtnZoom">3-VP 전체뷰</button>
+          <button type="button" class="lab-btn" id="labBtnThickness">두께 5</button>
+          <button type="button" class="lab-btn" data-lab-result-effect="FINISH">연출:FINISH</button>
+          <button type="button" class="lab-btn" data-lab-result-effect="CLEAR">연출:CLEAR</button>
+          <button type="button" class="lab-btn" data-lab-result-effect="FULL_COMBO">연출:FC</button>
+          <button type="button" class="lab-btn" data-lab-result-effect="ALL_PERFECT">연출:AP</button>
+          <button type="button" class="lab-btn" data-lab-transition="stageStart">전환:시작</button>
+          <button type="button" class="lab-btn" data-lab-transition="menuReturn">전환:복귀</button>
+          <button type="button" class="lab-btn danger" id="labBtnExit">나가기</button>
+        </div>
+
+        <!-- 일시정지 / 카운트다운 오버레이 -->
+        <div id="countdownOverlay" class="center-overlay hidden">
+          <span id="countdownNum">3</span>
+        </div>
+
+        <div id="pauseOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="일시정지">
+          <div class="modal-card compact">
+            <h2 data-i18n="pause.title">PAUSE</h2>
+            <p class="modal-sub" id="pauseSongInfo">Stellarium Overture · EXTRA</p>
+            <div class="stack-actions">
+              <button type="button" id="btnResume" class="primary-btn" data-i18n="pause.resume">이어하기 (3초 카운트다운)</button>
+              <button type="button" id="btnRestart" class="secondary-btn" data-i18n="pause.restart">처음부터 다시 시작</button>
+              <button type="button" id="btnPauseOptions" class="secondary-btn" data-i18n="pause.openOptions">옵션 열기</button>
+              <button type="button" id="btnExitToLobby" class="ghost-btn" data-i18n="pause.exit">곡 선택으로 나가기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 악곡 종료 트랜지션 오버레이 (LiveResultEffect: FINISH / CLEAR / FULL_COMBO / ALL_PERFECT) -->
+        <div id="liveFinishOverlay" class="live-result-effect hidden" aria-live="assertive" aria-hidden="true"></div>
+      </section>
+
+      <!-- ==================== 3. RESULT SCREEN ==================== -->
+      <section id="resultView" class="screen result-screen" aria-label="플레이 결과 화면">
+        <div class="result-stage-bg" aria-hidden="true">
+          <div class="stage-curtain-layer"></div>
+          <div class="stage-spotlight-layer"></div>
+          <div class="stage-floor-trim"></div>
+        </div>
+
+        <div id="resultSingleView" class="result-stage-grid">
+          <!-- 좌측 플레이 결과 시트 (43%) -->
+          <section class="result-left-sheet">
+            <header class="res-song-header">
+              <img id="resCoverImg" class="res-cover-img" alt="곡 자켓" />
+              <div class="res-song-meta">
+                <h2 id="resSongTitle">Stellarium Overture</h2>
+                <div class="res-diff-line">
+                  <span class="res-diff-pill" id="resDiffBadge">EXTRA Lv.18</span>
+                  <span class="hud-course-badge hidden" id="resCourseTrackBadge"></span>
+                </div>
+              </div>
+              <div id="resCoursePassStamp" class="cr-pass-stamp res-course-stamp hidden"></div>
+            </header>
+
+            <div id="resCourseGaugeBox" class="cr-gauge-row res-course-gauge hidden"></div>
+
+            <div class="res-hero-block">
+              <div class="res-hero-left">
+                <div class="res-status-row">
+                  <span class="res-clear-status" id="resClearStatus">STAGE CLEAR</span>
+                  <span class="res-life-inline">LIFE <strong class="tnum" id="resLife">1000</strong></span>
+                </div>
+                <div class="res-acc-row">
+                  <span class="res-acc-label" id="resAccLabel" data-i18n="result.accLabel">달성률</span>
+                  <strong class="res-acc-value tnum" id="resAccuracy">101.00%</strong>
+                  <span class="res-acc-delta tnum hidden" id="resAccDelta"></span>
+                </div>
+              </div>
+              <div class="res-hero-right">
+                <div class="res-rank-emblem tnum" id="resRank" data-rank="SSS">SSS</div>
+              </div>
+            </div>
+
+            <div class="res-divider"></div>
+
+            <div class="res-judge-combo">
+              <div class="res-judge-list">
+                <div class="rj-row pp"><span class="rj-label jt-pp">PERFECT+</span><strong class="rj-val tnum" id="cntPP">0</strong></div>
+                <div class="rj-row p"><span class="rj-label jt-p">PERFECT</span><strong class="rj-val tnum" id="cntP">0</strong></div>
+                <div class="rj-row gr"><span class="rj-label jt-gr">GREAT</span><strong class="rj-val tnum" id="cntGr">0</strong></div>
+                <div class="rj-row go"><span class="rj-label jt-go">GOOD</span><strong class="rj-val tnum" id="cntGo">0</strong></div>
+                <div class="rj-row b"><span class="rj-label jt-b">BAD</span><strong class="rj-val tnum" id="cntB">0</strong></div>
+                <div class="rj-row m"><span class="rj-label jt-m">MISS</span><strong class="rj-val tnum" id="cntM">0</strong></div>
+              </div>
+
+              <div class="res-combo-col">
+                <div id="resPerfBadge" class="res-perf-badge empty"></div>
+                <span class="res-combo-label">MAX COMBO</span>
+                <strong class="res-combo-val tnum" id="resMaxCombo">0</strong>
+                <span class="res-combo-total tnum" id="resTotalNotes">/ 0</span>
+              </div>
+            </div>
+
+            <div class="res-divider"></div>
+
+            <div id="resRatingBox" class="res-rating-section"></div>
+          </section>
+
+          <!-- 우측 세부 판정 오차 분석 + 노트별 FAST/판정분포/SLOW 표 + 고정 하단 조작 버튼 (57%) -->
+          <section class="result-right-col">
+            <div class="res-analysis-panel">
+              <div class="res-analysis-head">
+                <div class="res-analysis-title-group">
+                  <h3 data-i18n="result.analysisTitle">세부 판정 오차 분석</h3>
+                  <span class="res-analysis-unit" data-i18n="result.analysisUnit">5ms 단위 · ±125ms</span>
+                </div>
+                <span class="res-timing-mean tnum" id="resTimingMean">평균 0.0 ms</span>
+              </div>
+
+              <div id="resOffsetSuggestBar" class="res-offset-suggest hidden">
+                <div class="res-offset-btns">
+                  <button type="button" id="btnApplySongOffset" class="res-offset-btn"></button>
+                  <button type="button" id="btnApplyGlobalOffset" class="res-offset-btn"></button>
+                </div>
+                <span id="resOffsetSuggestStatus" class="res-offset-status hidden tnum"></span>
+              </div>
+
+              <div class="res-fs-summary">
+                <span class="res-fs-item fast">FAST <strong class="tnum" id="cntFast">0</strong></span>
+                <span class="res-fs-item slow">SLOW <strong class="tnum" id="cntSlow">0</strong></span>
+              </div>
+
+              <div class="res-canvas-wrap">
+                <canvas id="resultTimingCanvas" aria-label="5ms 단위 판정 오차 분포 그래프"></canvas>
+              </div>
+
+              <div class="res-fs-table-wrap">
+                <table class="res-fs-table" aria-label="노트별 판정 분포 상세">
+                  <thead id="resFsTableHead"></thead>
+                  <tbody id="resFsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="res-actions-stack">
+              <button type="button" id="btnResultCourseTrackDetails" class="cr-detail-btn hidden" data-i18n="course.trackDetailsBtn">단곡 성적 확인</button>
+              <div class="res-actions-bar">
+                <button type="button" id="btnResultOptions" class="bottom-icon-btn res-btn-options hidden" data-i18n-title="lobby.playSettingsTitle" data-i18n-aria="lobby.playSettingsTitle" title="플레이 설정" aria-label="플레이 설정">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                </button>
+                <button type="button" id="btnResultReplay" class="res-btn-retry">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+                  </svg>
+                  <span>RETRY</span>
+                </button>
+                <button type="button" id="btnResultLobby" class="res-btn-next">
+                  <span>NEXT</span>
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="courseResultPanel" class="course-result-panel hidden"></div>
+      </section>
+
+      <!-- ==================== FILTER & SORT OVERLAY MODAL ==================== -->
+      <div id="filterModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="필터 및 정렬">
+        <div class="modal-card options-sheet options-sheet-sidebar filter-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="filter.title">필터 · 정렬</h2>
+            </div>
+            <button type="button" id="btnCloseFilterModal" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-split-body">
+            <div class="option-tabs options-sidebar-tabs" role="tablist" aria-orientation="vertical" aria-label="필터 및 정렬 탭">
+              <button type="button" class="opt-tab active" data-filter-tab="filter" data-i18n="filter.tabFilter">필터</button>
+              <button type="button" class="opt-tab" data-filter-tab="sort" data-i18n="filter.tabSort">정렬</button>
+            </div>
+
+            <div class="options-body">
+            <div id="filterPanel" class="filter-panel" aria-label="곡 필터 옵션">
+              <!-- Tab 1: 검색 및 필터 -->
+              <div class="opt-pane active" data-filter-pane="filter">
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.searchLabel">곡 검색</span>
+                  <div class="filter-search-box">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.8-3.8" />
+                    </svg>
+                    <input
+                      type="search"
+                      id="songSearchInput"
+                      class="filter-search-input"
+                      data-i18n-placeholder="filter.searchPlaceholder"
+                      placeholder="곡명 · 아티스트 · ID 검색"
+                      autocomplete="off"
+                      aria-label="악곡 검색 입력"
+                    />
+                    <button type="button" id="btnClearSearch" class="search-clear-btn hidden" title="검색 초기화" aria-label="검색 초기화">
+                      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.diffLabel">난이도</span>
+                  <div class="filter-pills" id="filterDiffPills">
+                    <button type="button" class="f-pill active" data-filter-diff="all" data-i18n="filter.all">전체</button>
+                    <button type="button" class="f-pill" data-filter-diff="1">NORMAL</button>
+                    <button type="button" class="f-pill" data-filter-diff="2">HARD</button>
+                    <button type="button" class="f-pill" data-filter-diff="3">EXTRA</button>
+                    <button type="button" class="f-pill" data-filter-diff="4">STELLA</button>
+                    <button type="button" class="f-pill" data-filter-diff="5">OLIVIER</button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <div class="filter-label-row">
+                    <span class="filter-label" data-i18n="filter.levelRangeLabel">레벨 범위</span>
+                    <span class="mono-mini tnum" id="levelRangeBadge">Lv.1 ~ X</span>
+                  </div>
+                  <div class="level-range-row">
+                    <select id="filterMinLevel" class="level-select-input" aria-label="최소 레벨"></select>
+                    <span class="range-tilde">~</span>
+                    <select id="filterMaxLevel" class="level-select-input" aria-label="최대 레벨"></select>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.troupeLabel">극단 · 유닛</span>
+                  <div class="filter-pills" id="filterTroupePills">
+                    <button type="button" class="f-pill active" data-filter-troupe="all" data-i18n="filter.all">전체</button>
+                    <button type="button" class="f-pill" data-filter-troupe="sirius">シリウス</button>
+                    <button type="button" class="f-pill" data-filter-troupe="eden">Eden</button>
+                    <button type="button" class="f-pill" data-filter-troupe="gingaza">銀河座</button>
+                    <button type="button" class="f-pill" data-filter-troupe="denki">劇団電姫</button>
+                    <button type="button" class="f-pill" data-filter-troupe="special" data-i18n="filter.specialTroupe">合同·기타</button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.coverTypeLabel">곡 유형</span>
+                  <div class="filter-pills" id="filterCoverTypePills">
+                    <button type="button" class="f-pill active" data-filter-cover-type="all" data-i18n="filter.all">전체</button>
+                    <button type="button" class="f-pill" data-filter-cover-type="Original" data-i18n="filter.coverOrigShort">오리지널</button>
+                    <button type="button" class="f-pill" data-filter-cover-type="Cover" data-i18n="filter.coverCovShort">커버</button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.lengthLabel">곡 길이</span>
+                  <div class="filter-pills" id="filterLengthPills">
+                    <button type="button" class="f-pill active" data-filter-length="all" data-i18n="filter.all">전체</button>
+                    <button type="button" class="f-pill" data-filter-length="short">Short Ver.</button>
+                    <button type="button" class="f-pill" data-filter-length="long">Long Ver.</button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.playStatusLabel">플레이 기록</span>
+                  <div class="filter-pills" id="filterPlayStatusPills">
+                    <button type="button" class="f-pill active" data-filter-play-status="all" data-i18n="filter.all">전체</button>
+                    <button type="button" class="f-pill" data-filter-play-status="unplayed" data-i18n="filter.statusUnplayed">미플레이</button>
+                    <button type="button" class="f-pill" data-filter-play-status="failed" data-i18n="filter.statusFailed">클리어 실패</button>
+                    <button type="button" class="f-pill" data-filter-play-status="cleared" data-i18n="filter.statusCleared">클리어</button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.lampLabel">램프</span>
+                  <div class="filter-pills" id="filterLampPills">
+                    <button type="button" class="f-pill active" data-filter-lamp="all" data-i18n="filter.all">전체</button>
+                    <button type="button" class="f-pill" data-filter-lamp="apPlus">AP+</button>
+                    <button type="button" class="f-pill" data-filter-lamp="ap">AP</button>
+                    <button type="button" class="f-pill" data-filter-lamp="fc">FC</button>
+                    <button type="button" class="f-pill" data-filter-lamp="other" data-i18n="filter.lampOther">그 외</button>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <div class="filter-label-row">
+                    <span class="filter-label" data-i18n="filter.gradeRangeLabel">랭크 범위</span>
+                    <span class="mono-mini tnum" id="gradeRangeBadge" data-i18n="filter.all">전체</span>
+                  </div>
+                  <div class="level-range-row">
+                    <select id="filterMinGrade" class="level-select-input" aria-label="최소 랭크"></select>
+                    <span class="range-tilde">~</span>
+                    <select id="filterMaxGrade" class="level-select-input" aria-label="최대 랭크"></select>
+                  </div>
+                </div>
+
+                <div class="filter-group">
+                  <div class="filter-label-row">
+                    <div class="filter-label-left">
+                      <span class="filter-label" data-i18n="filter.patternTagLabel">패턴 태그</span>
+                      <button type="button" class="f-pill active" data-filter-pattern-tag="all" data-i18n="filter.all">전체</button>
+                    </div>
+                    <span class="mono-mini tnum hidden" id="filterPatternScanStatus"></span>
+                  </div>
+                  <div class="pattern-filter-rows" id="filterPatternTagPills">
+                    <div class="pf-row">
+                      <span class="pf-row-label" data-i18n="filter.patGroupKey">키 수</span>
+                      <div class="pf-row-pills">
+                        <button type="button" class="f-pill" data-filter-pattern-tag="key4" data-i18n="filter.patKey4">4키</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="key5" data-i18n="filter.patKey5">5키</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="key6" data-i18n="filter.patKey6">6키</button>
+                      </div>
+                    </div>
+                    <div class="pf-row">
+                      <span class="pf-row-label" data-i18n="filter.patGroupChord">동타</span>
+                      <div class="pf-row-pills">
+                        <button type="button" class="f-pill" data-filter-pattern-tag="chord2" data-i18n="filter.patChord2">2동타</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="chord3" data-i18n="filter.patChord3">3동타</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="chord4" data-i18n="filter.patChord4">4동타</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="chord5p" data-i18n="filter.patChord5p">5동타+</button>
+                      </div>
+                    </div>
+                    <div class="pf-row">
+                      <span class="pf-row-label" data-i18n="filter.patGroupRhythm">속도 · 박자</span>
+                      <div class="pf-row-pills">
+                        <button type="button" class="f-pill" data-filter-pattern-tag="soflan" data-i18n="insight.tagSoflan">변속</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="oddMeter" data-i18n="insight.tagOddMeter">변박</button>
+                      </div>
+                    </div>
+                    <div class="pf-row">
+                      <span class="pf-row-label" data-i18n="filter.patGroupJack">연타 · 레이저</span>
+                      <div class="pf-row-pills">
+                        <button type="button" class="f-pill" data-filter-pattern-tag="jack" data-i18n="insight.tagJack">연타</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="laser" data-i18n="insight.tagLaser">레이저</button>
+                      </div>
+                    </div>
+                    <div class="pf-row">
+                      <span class="pf-row-label" data-i18n="filter.patGroupStairs">계단</span>
+                      <div class="pf-row-pills">
+                        <button type="button" class="f-pill" data-filter-pattern-tag="stairs" data-i18n="insight.tagStairs">계단</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="fastStairs" data-i18n="insight.tagFastStairs">고속 계단</button>
+                      </div>
+                    </div>
+                    <div class="pf-row">
+                      <span class="pf-row-label" data-i18n="filter.patGroupTech">홀드 · 특수</span>
+                      <div class="pf-row-pills">
+                        <button type="button" class="f-pill" data-filter-pattern-tag="fastFlick" data-i18n="insight.tagFastFlick">고속 플릭</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="crossover" data-i18n="insight.tagCrossover">손교차</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="holdCatch" data-i18n="insight.tagHoldCatch">롱잡</button>
+                        <button type="button" class="f-pill" data-filter-pattern-tag="holdOverlap" data-i18n="insight.tagHoldOverlap">홀드 겹칩</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: 정렬 -->
+              <div class="opt-pane" data-filter-pane="sort">
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.sortByLabel">정렬 기준</span>
+                  <div class="sort-pills-grid" id="sortByPills">
+                    <button type="button" class="f-pill active" data-sort-by="id" data-i18n="sort.id">곡 ID</button>
+                    <button type="button" class="f-pill" data-sort-by="recent" data-i18n="sort.recent">최신 추가</button>
+                    <button type="button" class="f-pill" data-sort-by="level" data-i18n="sort.level">레벨</button>
+                    <button type="button" class="f-pill" data-sort-by="title" data-i18n="sort.title">곡 제목</button>
+                    <button type="button" class="f-pill" data-sort-by="accuracy" data-i18n="sort.accuracy">정확도</button>
+                    <button type="button" class="f-pill" data-sort-by="rate" data-i18n="sort.rate">레이트</button>
+                    <button type="button" class="f-pill" data-sort-by="seishou" data-i18n="sort.seishou">성장</button>
+                    <button type="button" class="f-pill" data-sort-by="seishou_pct" data-i18n="sort.seishou_pct">성장%</button>
+                    <button type="button" class="f-pill" data-sort-by="troupe" data-i18n="sort.troupe">극단</button>
+                  </div>
+                  <select id="filterSortBy" class="hidden" aria-hidden="true">
+                    <option value="id">ID</option>
+                    <option value="recent">Recent</option>
+                    <option value="level">Level</option>
+                    <option value="title">Title</option>
+                    <option value="accuracy">Acc</option>
+                    <option value="rate">Rate</option>
+                    <option value="seishou">Stars</option>
+                    <option value="seishou_pct">Star%</option>
+                    <option value="troupe">Troupe</option>
+                  </select>
+                </div>
+
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="filter.sortOrderLabel">정렬 방향</span>
+                  <div class="sort-order-seg">
+                    <button type="button" class="f-pill active" data-sort-order="asc" data-i18n="sort.asc">↑ 오름차순</button>
+                    <button type="button" class="f-pill" data-sort-order="desc" data-i18n="sort.desc">↓ 내림차순</button>
+                  </div>
+                  <button type="button" id="btnSortOrder" class="sort-order-btn hidden" aria-hidden="true">↑ 오름차순</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <div class="modal-footer space-between">
+            <span class="filter-summary tnum" id="filterSummaryText">전체 곡 표시 중</span>
+            <div class="modal-footer-actions">
+              <button type="button" id="btnResetFilters" class="ghost-btn" data-i18n="filter.resetBtn">필터 초기화</button>
+              <button type="button" id="btnApplyFilterModal" class="primary-btn" data-i18n="filter.applyBtn">적용</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== QUICK PLAY SETTINGS MODAL ==================== -->
+      <div id="quickSettingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="플레이 빠른 설정">
+        <div class="modal-card options-sheet quick-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="quick.title">플레이 설정 · 채보 정보</h2>
+            </div>
+            <button type="button" id="btnCloseQuickSettings" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-body">
+            <div class="quick-chart-meta">
+              <div class="qcm-badge-row">
+                <span class="diff-chip" id="launchDiffBadge">EXTRA Lv.20</span>
+                <span class="qcm-offset-badge hidden tnum" id="launchCustomOffsetBadge"></span>
+              </div>
+              <div class="launch-stats">
+                <div>
+                  <span data-i18n="quick.noteCount">노트 수</span>
+                  <strong class="tnum" id="launchNoteCount">…</strong>
+                </div>
+                <div>
+                  <span data-i18n="quick.chartDelay">채보 기본 딜레이</span>
+                  <strong class="tnum" id="launchOffsetVal">0.00s</strong>
+                </div>
+                <div>
+                  <span data-i18n="quick.fallModel">낙하 방식</span>
+                  <strong id="launchModelLabel">원근 투영</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="quick-controls">
+              <div class="quick-display-time-row">
+                <span data-i18n="quick.displayTime">노트 표시 시간</span>
+                <strong class="mono-accent tnum" id="quickDisplayTimeVal">1,233 ms</strong>
+              </div>
+
+              <div class="quick-row">
+                <div class="quick-label">
+                  <label for="quickNoteSpeed" data-i18n="quick.noteSpeed">노트 속도</label>
+                  <span class="mono-accent tnum" id="quickNoteSpeedVal">6.0</span>
+                </div>
+                <div class="stepper-slider-row">
+                  <button type="button" id="btnQuickSpeedDec" class="step-btn" aria-label="노트 속도 감소">−</button>
+                  <input id="quickNoteSpeed" type="range" min="1" max="25" step="0.1" value="6.0" />
+                  <button type="button" id="btnQuickSpeedInc" class="step-btn" aria-label="노트 속도 증가">+</button>
+                </div>
+              </div>
+
+              <div class="quick-row">
+                <div class="quick-label">
+                  <label for="quickHidden" data-i18n="quick.hidden">상단 가림막</label>
+                  <span class="mono-accent tnum" id="quickHiddenVal">0%</span>
+                </div>
+                <div class="stepper-slider-row">
+                  <button type="button" id="btnQuickHiddenDec" class="step-btn" aria-label="상단 가림막 감소">−</button>
+                  <input id="quickHidden" type="range" min="0" max="1" step="0.05" value="0" />
+                  <button type="button" id="btnQuickHiddenInc" class="step-btn" aria-label="상단 가림막 증가">+</button>
+                </div>
+              </div>
+
+              <div class="quick-row quick-offset-row" id="quickChartOffsetBlock">
+                <div class="quick-label quick-offset-head">
+                  <div class="quick-offset-title-wrap">
+                    <label for="quickChartOffset" data-i18n="quick.chartOffset">곡/채보 오프셋</label>
+                    <span class="mono-accent tnum" id="quickChartOffsetVal">0 ms</span>
+                  </div>
+                  <div class="quick-offset-save-wrap">
+                    <span id="quickChartOffsetStatus" class="quick-offset-status"></span>
+                    <button type="button" id="btnQuickChartOffsetSave" class="quick-offset-save-btn" data-i18n="quick.offsetSaveBtn" disabled>저장</button>
+                  </div>
+                </div>
+                <div class="quick-offset-scope is-full" role="group" aria-label="오프셋 적용 범위">
+                  <button type="button" id="btnQuickOffsetScopeSong" class="scope-pill active" data-offset-scope="song">
+                    <span class="scope-pill-name" data-i18n="quick.offsetScopeSong">이 곡 전체</span>
+                    <span class="scope-pill-val tnum" id="quickScopeSongVal"></span>
+                  </button>
+                  <button type="button" id="btnQuickOffsetScopeChart" class="scope-pill" data-offset-scope="chart">
+                    <span class="scope-pill-name" data-i18n="quick.offsetScopeChart">이 채보만</span>
+                    <span class="scope-pill-val tnum" id="quickScopeChartVal"></span>
+                  </button>
+                </div>
+                <div class="stepper-slider-row">
+                  <button type="button" id="btnQuickChartOffsetDec" class="step-btn" aria-label="곡/채보 오프셋 감소">−</button>
+                  <input id="quickChartOffset" type="range" min="-300" max="300" step="1" value="0" />
+                  <button type="button" id="btnQuickChartOffsetInc" class="step-btn" aria-label="곡/채보 오프셋 증가">+</button>
+                </div>
+                <div class="offset-nudge-row quick-offset-nudge">
+                  <button type="button" class="mini-reset-btn" data-chart-offset-nudge="-20">-20ms</button>
+                  <button type="button" class="mini-reset-btn" data-chart-offset-nudge="-5">-5ms</button>
+                  <button type="button" class="mini-reset-btn" data-chart-offset-nudge="0">0ms</button>
+                  <button type="button" class="mini-reset-btn" data-chart-offset-nudge="5">+5ms</button>
+                  <button type="button" class="mini-reset-btn" data-chart-offset-nudge="20">+20ms</button>
+                </div>
+                <p class="quick-offset-summary tnum" id="quickEffectiveOffsetSummary"></p>
+              </div>
+
+              <div class="quick-toggles">
+                <button type="button" id="btnQuickMirror" class="chip-toggle">미러 OFF</button>
+                <button type="button" id="btnQuickSplitRandom" class="chip-toggle">스플릿 랜덤 OFF</button>
+                <button type="button" id="btnQuickModel" class="chip-toggle active">원근 투영</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer space-between">
+            <button type="button" id="btnOpenOptionsFromQuick" class="ghost-btn" data-i18n="quick.openAllOptions">세부 옵션 전체 열기</button>
+            <button type="button" id="btnDoneQuickSettings" class="primary-btn" data-i18n="quick.done">완료</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== CHART INSIGHT & RATING GUIDE MODAL ==================== -->
+      <div id="chartInsightModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="채보 및 레이트 분석">
+        <div class="modal-card options-sheet options-sheet-sidebar insight-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="insight.modalTitle">채보 · 레이트 분석</h2>
+              <p id="insightSongSub">--</p>
+            </div>
+            <button type="button" id="btnCloseChartInsight" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-split-body">
+            <div class="option-tabs options-sidebar-tabs" role="tablist" aria-orientation="vertical" aria-label="채보 및 레이트 분석 탭">
+              <button type="button" class="opt-tab active" data-insight-tab="chart" data-i18n="insight.tabChart">채보 분석</button>
+              <button type="button" class="opt-tab" id="btnInsightRatingTab" data-insight-tab="rating" data-i18n="insight.tabRate">레이트 분석</button>
+              <button type="button" class="opt-tab" id="btnInsightStatsTab" data-insight-tab="stats" data-i18n="insight.tabStats">통계</button>
+            </div>
+
+            <div class="options-body">
+              <div class="opt-pane active" data-insight-pane="chart">
+                <div class="density-wrap">
+                  <canvas id="densityCanvas" aria-label="시간대별 노트 밀도 그래프"></canvas>
+                </div>
+
+                <div class="insight-chips" id="insightNoteChips"></div>
+
+                <div class="insight-summary-strip tnum" aria-label="채보 요약 정보">
+                  <div class="insight-stat-box">
+                    <span data-i18n="insight.statDur">곡 길이</span>
+                    <strong id="insightStatDur">--:--</strong>
+                  </div>
+                  <div class="insight-stat-box">
+                    <span data-i18n="insight.statNotes">총 노트</span>
+                    <strong id="insightStatNotes">-</strong>
+                  </div>
+                  <div class="insight-stat-box">
+                    <span data-i18n="insight.statAvgNps">평균 밀도</span>
+                    <strong id="insightStatAvgNps">-.- NPS</strong>
+                  </div>
+                  <div class="insight-stat-box">
+                    <span data-i18n="insight.statPeakNps">최대 밀도</span>
+                    <strong id="insightStatPeakNps">-.- NPS</strong>
+                  </div>
+                </div>
+
+                <div class="insight-patterns-block">
+                  <div class="insight-patterns-head">
+                    <span data-i18n="insight.patternTagsTitle">패턴 태그</span>
+                  </div>
+                  <div class="insight-pattern-tags" id="insightPatternTags"></div>
+                </div>
+              </div>
+
+              <div class="opt-pane" data-insight-pane="rating">
+                <div class="insight-target-block">
+                  <div class="insight-target-head">
+                    <h5 id="insightTargetTitle">단곡 레이트 분석 가이드</h5>
+                    <span class="mono-mini tnum" id="insightCutlineTag">TOP 30 컷 0.00</span>
+                  </div>
+                  <div id="rateCurveSection" class="rate-curve-section hidden">
+                    <div class="rate-curve-wrap">
+                      <canvas id="rateCurveCanvas" aria-label="단곡 레이트 구간 그래프"></canvas>
+                    </div>
+                    <div id="rateCurveRangeBar" class="rate-curve-range-bar tnum"></div>
+                  </div>
+                  <div id="insightTargetGrid" class="target-grid"></div>
+                </div>
+              </div>
+
+              <div class="opt-pane" data-insight-pane="stats">
+                <div class="insight-stats-block" id="insightLevelStatsPanel">
+                  <div class="insight-target-head">
+                    <h5 id="insightLevelStatsTitle">--</h5>
+                    <span class="mono-mini tnum" id="insightLevelStatsCount">0곡</span>
+                  </div>
+                  <div id="insightLevelStatsProgress" class="level-stats-progress hidden">
+                    <div class="level-stats-progress-bar"><span id="insightLevelStatsFill"></span></div>
+                    <small id="insightLevelStatsStatus" class="tnum"></small>
+                  </div>
+                  <div id="insightLevelStatsBody" class="level-stats-body"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnDoneChartInsight" class="primary-btn" data-i18n="insight.close">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== OPTIONS MODAL (4 LEFT SIDEBAR TABS) ==================== -->
+      <div id="optionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="플레이 옵션">
+        <div class="modal-card options-sheet options-sheet-sidebar">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="options.title">플레이 옵션</h2>
+            </div>
+            <button type="button" id="btnCloseOptions" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-split-body">
+            <div class="option-tabs options-sidebar-tabs" role="tablist" aria-orientation="vertical">
+              <button type="button" class="opt-tab active" data-opt-tab="gameplay" data-i18n="options.tabGameplay">게임플레이</button>
+              <button type="button" class="opt-tab" data-opt-tab="audio" data-i18n="options.tabAudio">사운드·오프셋</button>
+              <button type="button" class="opt-tab" data-opt-tab="stage" data-i18n="options.tabStage">스테이지·시각</button>
+              <button type="button" class="opt-tab" data-opt-tab="general" data-i18n="options.tabGeneral">일반</button>
+            </div>
+
+            <div class="options-body">
+            <!-- Tab 1: Gameplay -->
+            <div class="opt-pane active" data-opt-pane="gameplay">
+              <div class="opt-display-time">
+                <div>
+                  <strong data-i18n="options.displayTime">노트 표시 시간</strong>
+                  <span data-i18n="options.displayTimeDesc">노트 속도와 상단 가림막을 반영한 노출 시간</span>
+                </div>
+                <strong class="display-time-val tnum" id="valDisplayTimeMs">1,233 ms</strong>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optNoteSpeed" data-i18n="options.noteSpeed">노트 속도</label>
+                  <span class="mono-accent tnum" id="valNoteSpeed">6.0</span>
+                </div>
+                <div class="stepper-slider-row">
+                  <button type="button" id="btnOptSpeedDec" class="step-btn">−</button>
+                  <input id="optNoteSpeed" type="range" min="1" max="25" step="0.1" />
+                  <button type="button" id="btnOptSpeedInc" class="step-btn">+</button>
+                </div>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optHidden" data-i18n="options.hidden">상단 가림막</label>
+                  <span class="mono-accent tnum" id="valHidden">0%</span>
+                </div>
+                <div class="stepper-slider-row">
+                  <button type="button" id="btnOptHiddenDec" class="step-btn">−</button>
+                  <input id="optHidden" type="range" min="0" max="1" step="0.05" />
+                  <button type="button" id="btnOptHiddenInc" class="step-btn">+</button>
+                </div>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optNoteThickness" data-i18n="options.noteThickness">노트 두께 (1~10)</label>
+                  <span class="mono-accent tnum" id="valNoteThickness">5.0</span>
+                </div>
+                <input id="optNoteThickness" type="range" min="1" max="10" step="0.5" />
+              </div>
+
+              <div class="opt-select-row">
+                <label for="optJudgeType" data-i18n="options.judgeType">FAST / SLOW 표기 조건</label>
+                <select id="optJudgeType">
+                  <option value="0" data-i18n="options.judgeType0">PERFECT 이하 표시</option>
+                  <option value="1" data-i18n="options.judgeType1">GREAT 이하 표시</option>
+                  <option value="2" data-i18n="options.judgeType2">OFF</option>
+                </select>
+              </div>
+
+              <div class="opt-select-row">
+                <label for="optFastSlowMode" data-i18n="options.fsMode">FAST / SLOW 표시 방식</label>
+                <select id="optFastSlowMode">
+                  <option value="none" data-i18n="options.fsModeNone">미표시</option>
+                  <option value="text" data-i18n="options.fsModeText">텍스트 (FAST/SLOW)</option>
+                  <option value="ms" data-i18n="options.fsModeMs">밀리초 (±ms)</option>
+                  <option value="both" data-i18n="options.fsModeBoth">둘 다 (FAST -12ms)</option>
+                </select>
+              </div>
+
+              <div class="opt-pair-card">
+                <div class="opt-pair-title" data-i18n="options.judgeTextDisplayGroup">판정 텍스트 표시</div>
+                <div class="opt-pair-grid judge-text-matrix">
+                  <div class="opt-pair-col">
+                    <div class="opt-pair-col-head" data-i18n="options.fsTextGroup">FAST / SLOW 텍스트</div>
+                    <div class="opt-pair-item">
+                      <div class="opt-label">
+                        <label for="optFastSlowPosY" data-i18n="options.posHeight">위치 (높이)</label>
+                        <span class="mono-accent tnum" id="valFastSlowPosY">43%</span>
+                      </div>
+                      <input id="optFastSlowPosY" type="range" min="-15" max="100" step="1" />
+                    </div>
+                    <div class="opt-pair-item">
+                      <div class="opt-label">
+                        <label for="optFastSlowScale" data-i18n="options.textSize">크기</label>
+                        <span class="mono-accent tnum" id="valFastSlowScale">1.5×</span>
+                      </div>
+                      <input id="optFastSlowScale" type="range" min="0.1" max="3.0" step="0.1" />
+                    </div>
+                  </div>
+                  <div class="opt-pair-col is-right">
+                    <div class="opt-pair-col-head" data-i18n="options.judgeTextGroup">판정 텍스트</div>
+                    <div class="opt-pair-item">
+                      <div class="opt-label">
+                        <label for="optJudgePosY" data-i18n="options.posHeight">위치 (높이)</label>
+                        <span class="mono-accent tnum" id="valJudgePosY">49%</span>
+                      </div>
+                      <input id="optJudgePosY" type="range" min="-15" max="100" step="1" />
+                    </div>
+                    <div class="opt-pair-item">
+                      <div class="opt-label">
+                        <label for="optJudgeScale" data-i18n="options.textSize">크기</label>
+                        <span class="mono-accent tnum" id="valJudgeScale">1.0×</span>
+                      </div>
+                      <input id="optJudgeScale" type="range" min="0.1" max="3.0" step="0.1" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <span data-i18n="options.visJudgeLabel">표시 판정 선택</span>
+                  <button type="button" id="btnToggleAllVisJudge" class="mini-reset-btn" data-i18n="options.deselectAll">전체 해제</button>
+                </div>
+                <div class="vis-judge-grid three-col" id="visJudgeGrid">
+                  <button type="button" class="vj-btn active" data-vis-judge="perfectPlus">PERFECT+</button>
+                  <button type="button" class="vj-btn active" data-vis-judge="perfect">PERFECT</button>
+                  <button type="button" class="vj-btn active" data-vis-judge="great">GREAT</button>
+                  <button type="button" class="vj-btn active" data-vis-judge="good">GOOD</button>
+                  <button type="button" class="vj-btn active" data-vis-judge="bad">BAD</button>
+                  <button type="button" class="vj-btn active" data-vis-judge="miss">MISS</button>
+                </div>
+              </div>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.showCombo">콤보 표시</strong><span data-i18n="options.showComboDesc">화면 우측에 콤보 표시</span></div>
+                <input type="checkbox" id="optShowCombo" />
+              </label>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.showAcc">정확도 표시</strong><span data-i18n="options.showAccDesc">COMBO 위에 실시간 정확도(%) 표기</span></div>
+                <input type="checkbox" id="optAccuracy" />
+              </label>
+
+              <div class="opt-select-row">
+                <label for="optAccuracyMode" data-i18n="options.accMode">정확도 표시 방식</label>
+                <select id="optAccuracyMode">
+                  <option value="down" data-i18n="options.accModeDown">101%부터 감산 (−)</option>
+                  <option value="up" data-i18n="options.accModeUp">0%부터 가산 (+)</option>
+                </select>
+              </div>
+
+              <label class="opt-toggle">
+                <div>
+                  <strong data-i18n="options.judgeIndicator">판정 인디케이터</strong>
+                  <span data-i18n="options.judgeIndicatorDesc">플레이 중 콤보 색상으로 AP/FC 여부를 확인할 수 있습니다.</span>
+                  <span class="ji-legend">
+                    <em class="ji-tag ji-ap">AP</em> · <em class="ji-tag ji-fc">FC</em> · <em class="ji-tag ji-other" data-i18n="options.judgeIndicatorOther">그 외</em>
+                  </span>
+                </div>
+                <input type="checkbox" id="optJudgeIndicator" />
+              </label>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.mirror">좌우 반전</strong><span data-i18n="options.mirrorDesc">채보가 좌우 반전됩니다</span></div>
+                <input type="checkbox" id="optMirror" />
+              </label>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.splitRandom">스플릿 랜덤</strong><span data-i18n="options.splitRandomDesc">스플릿 구간에서 노트가 랜덤으로 섞입니다</span></div>
+                <input type="checkbox" id="optSplitRandom" />
+              </label>
+
+              <details id="optAssistDetails" class="opt-assist-details">
+                <summary class="opt-assist-summary" data-i18n="options.assistTitle">어시스트 옵션</summary>
+                <div class="opt-assist-body">
+                  <label class="opt-toggle">
+                    <div><strong data-i18n="options.lifeRecovery">라이프 회복</strong><span data-i18n="options.lifeRecoveryDesc">PERFECT+/PERFECT/GREAT 판정 시 라이프 회복</span></div>
+                    <input type="checkbox" id="optLifeRecovery" />
+                  </label>
+
+                  <div class="opt-slider opt-sub-slider" id="optLifeRecoveryMultRow">
+                    <div class="opt-label">
+                      <label for="optLifeRecoveryMultiplier" data-i18n="options.lifeRecoveryMult">라이프 회복 배율</label>
+                      <span class="mono-accent tnum" id="valLifeRecoveryMultiplier">1.0×</span>
+                    </div>
+                    <input id="optLifeRecoveryMultiplier" type="range" min="0.5" max="5.0" step="0.5" value="1.0" />
+                  </div>
+
+                  <label class="opt-toggle">
+                    <div><strong data-i18n="options.autoPlay">오토 플레이</strong><span data-i18n="options.autoPlayDesc">모든 노트를 자동으로 PERFECT+ 처리</span></div>
+                    <input type="checkbox" id="optAutoPlay" />
+                  </label>
+
+                  <div class="opt-slider">
+                    <div class="opt-label">
+                      <label for="optSpeed" data-i18n="options.songSpeed">곡 재생 배속</label>
+                      <span class="mono-accent tnum" id="valSpeed">1.00×</span>
+                    </div>
+                    <input id="optSpeed" type="range" min="0.5" max="2.0" step="0.05" />
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- Tab 2: Audio Volume & Offsets -->
+            <div class="opt-pane" data-opt-pane="audio">
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optMasterVolume" data-i18n="options.masterVol">마스터 음량</label>
+                  <span class="mono-accent tnum" id="valMasterVolume">100%</span>
+                </div>
+                <input id="optMasterVolume" type="range" min="0" max="100" step="5" />
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optBgmVolume" data-i18n="options.bgmVol">음원 음량 (BGM)</label>
+                  <span class="mono-accent tnum" id="valBgmVolume">75%</span>
+                </div>
+                <input id="optBgmVolume" type="range" min="0" max="100" step="5" />
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optSfxVolume" data-i18n="options.sfxVol">타격음 음량 (SFX)</label>
+                  <span class="mono-accent tnum" id="valSfxVolume">85%</span>
+                </div>
+                <input id="optSfxVolume" type="range" min="0" max="100" step="5" />
+                <details class="opt-sfx-details">
+                  <summary data-i18n="options.sfxDetailSummary">개별 타격음 설정 · 미리듣기</summary>
+                  <div class="sfx-detail-list">
+                    <div class="sfx-detail-row">
+                      <label class="sfx-item-toggle"><input type="checkbox" data-sfx-toggle="tap" /><span data-i18n="options.sfxTap">일반 탭</span></label>
+                      <button type="button" class="mini-reset-btn sfx-preview-btn" data-sfx-test="perfect">▶ <span data-i18n="options.sfxPreview">미리듣기</span></button>
+                    </div>
+                    <div class="sfx-detail-row">
+                      <label class="sfx-item-toggle"><input type="checkbox" data-sfx-toggle="critical" /><span data-i18n="options.sfxCrit">크리티컬</span></label>
+                      <button type="button" class="mini-reset-btn sfx-preview-btn" data-sfx-test="critical">▶ <span data-i18n="options.sfxPreview">미리듣기</span></button>
+                    </div>
+                    <div class="sfx-detail-row">
+                      <label class="sfx-item-toggle"><input type="checkbox" data-sfx-toggle="flick" /><span data-i18n="options.sfxFlick">플릭</span></label>
+                      <button type="button" class="mini-reset-btn sfx-preview-btn" data-sfx-test="scratch">▶ <span data-i18n="options.sfxPreview">미리듣기</span></button>
+                    </div>
+                    <div class="sfx-detail-row">
+                      <label class="sfx-item-toggle"><input type="checkbox" data-sfx-toggle="hold" /><span data-i18n="options.sfxHold">홀드</span></label>
+                      <button type="button" class="mini-reset-btn sfx-preview-btn" data-sfx-test="hold">▶ <span data-i18n="options.sfxPreview">미리듣기</span></button>
+                    </div>
+                    <div class="sfx-detail-row">
+                      <label class="sfx-item-toggle"><input type="checkbox" data-sfx-toggle="sound" /><span data-i18n="options.sfxSound">사운드 틱</span></label>
+                      <button type="button" class="mini-reset-btn sfx-preview-btn" data-sfx-test="sound">▶ <span data-i18n="options.sfxPreview">미리듣기</span></button>
+                    </div>
+                    <div class="sfx-detail-row">
+                      <label class="sfx-item-toggle"><input type="checkbox" data-sfx-toggle="stage" /><span data-i18n="options.sfxStage">빈 레인 터치</span></label>
+                      <button type="button" class="mini-reset-btn sfx-preview-btn" data-sfx-test="stage">▶ <span data-i18n="options.sfxPreview">미리듣기</span></button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.autoSfx">자동 효과음</strong><span data-i18n="options.autoSfxDesc">정확한 노트 시각에 타격음 재생</span></div>
+                <input type="checkbox" id="optAutoSFX" />
+              </label>
+
+              <label class="opt-toggle">
+                <div>
+                  <strong data-i18n="options.autoOutputLatency">오디오 출력 지연 자동 보정(outputLatency)</strong>
+                  <span data-i18n="options.autoOutputLatencyDesc">브라우저가 보고하는 출력 지연을 자동으로 차감합니다 (기본 ON)</span>
+                  <small id="valDetectedLatency" class="opt-latency-note tnum"></small>
+                </div>
+                <input type="checkbox" id="optAutoOutputLatency" />
+              </label>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optAudioOffset" data-i18n="options.audioOffset">오디오 오프셋</label>
+                  <span class="mono-accent tnum" id="valAudioOffset">0 ms</span>
+                </div>
+                <input id="optAudioOffset" type="range" min="-300" max="300" step="5" />
+                <div class="offset-nudge-row">
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="audio,-20">-20ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="audio,-5">-5ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="audio,0">0ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="audio,5">+5ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="audio,20">+20ms</button>
+                </div>
+                <p class="opt-help" data-i18n="options.audioOffsetHelp">음악과 노트 출력 시간이 맞지 않을 때 사용합니다.
++ms: FAST 판정이 많을 때 · -ms: SLOW 판정이 많을 때</p>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optVideoOffset" data-i18n="options.videoOffset">비디오 오프셋</label>
+                  <span class="mono-accent tnum" id="valVideoOffset">0 ms</span>
+                </div>
+                <input id="optVideoOffset" type="range" min="-300" max="300" step="5" />
+                <div class="offset-nudge-row">
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="video,-20">-20ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="video,-5">-5ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="video,0">0ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="video,5">+5ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="video,20">+20ms</button>
+                </div>
+                <p class="opt-help" data-i18n="options.videoOffsetHelp">화면 지연이 있는 경우 노트 표시 타이밍만 보정합니다.
++ms: 화면 지연 보정(노트 빠르게 표시) · -ms: 노트 느리게 표시</p>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optJudgeOffset" data-i18n="options.judgeOffset">판정 타이밍 조절</label>
+                  <span class="mono-accent tnum" id="valJudgeOffset">0 ms</span>
+                </div>
+                <input id="optJudgeOffset" type="range" min="-150" max="150" step="5" />
+                <div class="offset-nudge-row">
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="judge,-20">-20ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="judge,-5">-5ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="judge,0">0ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="judge,5">+5ms</button>
+                  <button type="button" class="mini-reset-btn" data-offset-nudge="judge,20">+20ms</button>
+                </div>
+                <p class="opt-help" data-i18n="options.judgeOffsetHelp">실제 판정 타이밍을 변경할 때 사용합니다.
++ms: FAST 판정이 많을 때 · -ms: SLOW 판정이 많을 때</p>
+              </div>
+
+              <div class="opt-sub-block opt-chart-offset-manage">
+                <span id="valSavedChartOffsetsCount" class="tnum"></span>
+                <button type="button" id="btnClearAllChartOffsets" class="mini-reset-btn danger-text" data-i18n="options.clearChartOffsetsBtn">개별 오프셋 전체 초기화</button>
+              </div>
+            </div>
+
+            <!-- Tab 3: Stage & Visual -->
+            <div class="opt-pane" data-opt-pane="stage">
+              <div class="opt-select-card">
+                <div class="opt-select-row">
+                  <label for="optProjectionModel" data-i18n="options.projModel">노트 낙하 방식</label>
+                  <select id="optProjectionModel">
+                    <option value="3vp" data-i18n="options.proj3vp">원근 투영 (3-VP m=3.8)</option>
+                    <option value="sirius" data-i18n="options.projSirius">지수 가속 (Sirius 1.06^45)</option>
+                  </select>
+                </div>
+                <p class="opt-help" data-i18n="options.projModelHelp">원근 투영: 상단은 느리고 판정선 부근에서 빠르게 가속
+지수 가속: 중반부터 비교적 고르게 낙하</p>
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optKeyBeamLength" data-i18n="options.beamLen">키 빔 표시 길이</label>
+                  <span class="mono-accent tnum" id="valKeyBeamLength">40%</span>
+                </div>
+                <input id="optKeyBeamLength" type="range" min="0" max="100" step="5" />
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optKeyBeamOpacity" data-i18n="options.beamOp">키 빔 투명도</label>
+                  <span class="mono-accent tnum" id="valKeyBeamOpacity">85%</span>
+                </div>
+                <input id="optKeyBeamOpacity" type="range" min="0" max="100" step="5" />
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optSplitLine" data-i18n="options.splitLine">스플릿 이펙트 투명도</label>
+                  <span class="mono-accent tnum" id="valSplitLine">100%</span>
+                </div>
+                <input id="optSplitLine" type="range" min="0" max="1" step="0.05" />
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optExtraWidth" data-i18n="options.extraWidth">스테이지 너비 배율</label>
+                  <span class="mono-accent tnum" id="valExtraWidth">1.00×</span>
+                </div>
+                <input id="optExtraWidth" type="range" min="0.5" max="3.0" step="0.05" />
+              </div>
+
+              <div class="opt-slider">
+                <div class="opt-label">
+                  <label for="optStageOpacity" data-i18n="options.stageOp">스테이지 배경 불투명도</label>
+                  <span class="mono-accent tnum" id="valStageOpacity">85%</span>
+                </div>
+                <input id="optStageOpacity" type="range" min="0" max="1" step="0.05" />
+              </div>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.syncLine">동시치기 선</strong><span data-i18n="options.syncLineDesc">동시 노트 좌우를 선으로 연결</span></div>
+                <input type="checkbox" id="optSyncLine" />
+              </label>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.lockAspect">화면비 고정 (1115:640)</strong></div>
+                <input type="checkbox" id="optLockAspectRatio" />
+              </label>
+
+              <div class="opt-select-card">
+                <div class="opt-select-row">
+                  <label for="optResolution" data-i18n="options.resolution">해상도</label>
+                  <select id="optResolution">
+                    <option value="auto" data-i18n="options.resAuto">자동 (권장)</option>
+                    <option value="low" data-i18n="options.resLow">낮음 (저발열)</option>
+                    <option value="medium" data-i18n="options.resMedium">보통</option>
+                    <option value="high" data-i18n="options.resHigh">높음 (고화질)</option>
+                  </select>
+                </div>
+                <p class="opt-help" data-i18n="options.resolutionHelp">플레이 화면의 선명도를 조절합니다. 낮출수록 발열과 배터리 소모가 줄어들 수 있습니다.</p>
+              </div>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.highFpsMode">120 FPS 모드</strong><span data-i18n="options.highFpsModeDesc">120Hz를 지원하는 기기에서 부드럽게 표시됩니다. (OFF 시 60 FPS 고정)</span></div>
+                <input type="checkbox" id="optHighFpsMode" />
+              </label>
+
+              <label class="opt-toggle">
+                <div><strong data-i18n="options.lightweight">경량 모드</strong><span data-i18n="options.lightweightDesc">파티클·그림자 축소</span></div>
+                <input type="checkbox" id="optLightweight" />
+              </label>
+            </div>
+
+            <!-- Tab 4: General / UI Scale / Player / Backup / PC Controls / Service Info -->
+            <div class="opt-pane" data-opt-pane="general">
+              <div class="opt-gen-card">
+                <div class="opt-pair-title" data-i18n="options.interfaceSection">표시 · 인터페이스</div>
+                <div class="opt-scale-block">
+                  <span class="opt-scale-label" data-i18n="options.themeLabel">화면 테마</span>
+                  <div class="opt-scale-seg opt-seg-2" role="group" aria-label="화면 테마">
+                    <button type="button" class="ilp-btn active" data-theme-opt="dark" data-i18n="options.themeDark">다크</button>
+                    <button type="button" class="ilp-btn" data-theme-opt="light" data-i18n="options.themeLight">라이트</button>
+                  </div>
+                </div>
+                <div class="opt-scale-block">
+                  <span class="opt-scale-label" data-i18n="menu.language">언어</span>
+                  <div class="opt-scale-seg opt-seg-3" role="group" aria-label="언어">
+                    <button type="button" class="ilp-btn active" data-lang="ko">한국어</button>
+                    <button type="button" class="ilp-btn" data-lang="en">English</button>
+                    <button type="button" class="ilp-btn" data-lang="ja">日本語</button>
+                  </div>
+                </div>
+                <div class="opt-scale-block">
+                  <span class="opt-scale-label" data-i18n="options.windowScale">창 크기</span>
+                  <div class="opt-scale-seg" role="group" aria-label="창 크기">
+                    <button type="button" class="ilp-btn" data-ui-win-scale="xs" data-i18n="options.scaleXs">매우 작음</button>
+                    <button type="button" class="ilp-btn" data-ui-win-scale="sm" data-i18n="options.scaleSm">작음</button>
+                    <button type="button" class="ilp-btn active" data-ui-win-scale="md" data-i18n="options.scaleMd">보통</button>
+                    <button type="button" class="ilp-btn" data-ui-win-scale="lg" data-i18n="options.scaleLg">큼</button>
+                    <button type="button" class="ilp-btn" data-ui-win-scale="xl" data-i18n="options.scaleXl">매우 큼</button>
+                  </div>
+                </div>
+                <div class="opt-scale-block">
+                  <span class="opt-scale-label" data-i18n="options.textScale">텍스트 크기</span>
+                  <div class="opt-scale-seg" role="group" aria-label="텍스트 크기">
+                    <button type="button" class="ilp-btn" data-ui-text-scale="xs" data-i18n="options.scaleXs">매우 작음</button>
+                    <button type="button" class="ilp-btn" data-ui-text-scale="sm" data-i18n="options.scaleSm">작음</button>
+                    <button type="button" class="ilp-btn active" data-ui-text-scale="md" data-i18n="options.scaleMd">보통</button>
+                    <button type="button" class="ilp-btn" data-ui-text-scale="lg" data-i18n="options.scaleLg">큼</button>
+                    <button type="button" class="ilp-btn" data-ui-text-scale="xl" data-i18n="options.scaleXl">매우 큼</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="opt-gen-card">
+                <div class="opt-pair-title" data-i18n="options.playerSection">플레이어 · 통계</div>
+                <div class="profile-nick-row">
+                  <label for="optPlayerNickname" data-i18n="profile.nickname">플레이어 이름</label>
+                  <input id="optPlayerNickname" type="text" maxlength="24" value="Stellarium Player" />
+                </div>
+                <button type="button" id="btnOpenAllStats" class="secondary-btn full-width-btn" data-i18n="options.openAllStats">전곡 달성률 · 랭크 통계 보기</button>
+              </div>
+
+              <div class="opt-gen-card">
+                <div class="opt-pair-title" data-i18n="profile.tabBackup">백업 · 관리</div>
+                <div class="backup-card">
+                  <h3 data-i18n="profile.exportTitle">로컬 데이터 JSON 내보내기</h3>
+                  <p data-i18n="profile.exportDesc">플레이어 이름, 레이팅, 성장(星章), 전체 곡 기록을 .json 파일로 저장합니다.</p>
+                  <button type="button" id="btnExportProfile" class="primary-btn" data-i18n="profile.exportBtn">JSON 파일로 내보내기</button>
+                </div>
+
+                <div class="backup-card">
+                  <h3 data-i18n="profile.importTitle">JSON 백업 파일 불러오기</h3>
+                  <p data-i18n="profile.importDesc">내보낸 .json 프로필 백업을 불러옵니다.</p>
+                  <div class="backup-import-row">
+                    <label class="secondary-btn file-btn file-btn-wrap">
+                      <span class="btn-line-main" data-i18n="profile.importMergeMain">병합 불러오기</span>
+                      <span class="btn-line-sub" data-i18n="profile.importMergeSub">(높은 기록 유지)</span>
+                      <input type="file" id="inpImportProfileMerge" accept=".json,application/json" />
+                    </label>
+                    <label class="ghost-btn file-btn">
+                      <span data-i18n="profile.importReplace">덮어쓰기 불러오기</span>
+                      <input type="file" id="inpImportProfileReplace" accept=".json,application/json" />
+                    </label>
+                  </div>
+                  <p id="profileBackupStatus" class="import-status"></p>
+                </div>
+              </div>
+
+              <div class="opt-gen-card" id="idbStorageCard">
+                <div class="opt-pair-title" data-i18n="options.storageTitle">오프라인 캐시 · 저장소 관리</div>
+                <p id="valIdbCacheUsage" class="opt-help tnum"></p>
+                <div class="backup-import-row">
+                  <button type="button" id="btnClearIdbCache" class="secondary-btn" data-i18n="options.clearCacheBtn">음원·채보 캐시 비우기</button>
+                </div>
+                <p id="idbCacheStatus" class="import-status"></p>
+              </div>
+
+              <div class="opt-gen-card pc-only-section">
+                <div class="opt-gen-head">
+                  <span class="opt-pair-title" data-i18n="options.pcControlsSection">PC 키보드 설정</span>
+                </div>
+                <div class="opt-sub-block">
+                  <div class="opt-sub-head">
+                    <span data-i18n="options.laneKeysTitle">레인별 키 설정 (1~12)</span>
+                    <button type="button" id="btnResetLaneKeys" class="mini-reset-btn" data-i18n="options.resetKeys">기본값 복원</button>
+                  </div>
+                  <p class="opt-help" data-i18n="options.laneKeysHint">레인 칸을 클릭한 뒤 원하는 키를 누르세요 (중복 시 자동 교체)</p>
+                  <div id="laneKeyGrid" class="lane-key-grid"></div>
+                </div>
+
+                <div class="opt-sub-block">
+                  <div class="opt-sub-head">
+                    <span data-i18n="options.shortcutsTitle">기능 단축키 설정</span>
+                    <button type="button" id="btnResetShortcuts" class="mini-reset-btn" data-i18n="options.resetKeys">기본값 복원</button>
+                  </div>
+                  <div id="shortcutKeyList" class="shortcut-list"></div>
+                </div>
+              </div>
+
+              <div class="opt-gen-card service-info-card">
+                <div class="opt-gen-head">
+                  <span class="opt-pair-title" data-i18n="options.serviceSection">안내 · 서비스 정보</span>
+                  <button type="button" id="brandSecretTrigger" class="service-vp3-badge tnum" title="SIRIUS 3-VP">SIRIUS 3-VP</button>
+                </div>
+                <p class="opt-help" data-i18n="options.serviceDesc1">ワールドダイスター 夢のステラリウム 비공식 팬 시뮬레이터 · 모든 데이터는 브라우저에 로컬 저장됩니다.</p>
+
+                <div class="service-legal-block">
+                  <details class="service-legal-item service-refs-details">
+                    <summary data-i18n="options.serviceRefsTitle">참고 자료 · 사용 저장소</summary>
+                    <ul class="service-link-list">
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://github.com/SonolusHaniwa/sirius-decrypted-data" target="_blank" rel="noopener noreferrer">SonolusHaniwa/sirius-decrypted-data ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refData">악곡 마스터 · 채보 · 음원 데이터 저장소</span>
+                      </li>
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://github.com/SonolusHaniwa/sonolus-sirius-engine" target="_blank" rel="noopener noreferrer">SonolusHaniwa/sonolus-sirius-engine ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refEngine">Sirius 엔진 채보 규격 · 판정 · 이징 참고</span>
+                      </li>
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://github.com/SonolusHaniwa/sirius-toolbox" target="_blank" rel="noopener noreferrer">SonolusHaniwa/sirius-toolbox ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refToolbox">.enc 채보·설정 파일 복호화 구조 참고</span>
+                      </li>
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://github.com/TeamOpenSirius/SiriusChartViewer" target="_blank" rel="noopener noreferrer">TeamOpenSirius/SiriusChartViewer ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refChartViewer">인게임 노트 · 홀드 · 판정 이펙트 · 콤보/정확도 UI 구현 참고</span>
+                      </li>
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://redive.estertion.win/wds/" target="_blank" rel="noopener noreferrer">redive.estertion.win/wds/ ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refWdsArchive">ヤネウラ · 특수 악곡 에셋 아카이브</span>
+                      </li>
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://x.com/Ya8328" target="_blank" rel="noopener noreferrer">@Ya8328 ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refVp3">3대 소실점(3-VP) 원근 실측 및 시스템 연구 참고</span>
+                      </li>
+                      <li class="service-link-item">
+                        <a class="service-link-anchor" href="https://world-dai-star.com/game" target="_blank" rel="noopener noreferrer">world-dai-star.com/game ↗</a>
+                        <span class="service-link-desc" data-i18n="options.refOfficial">ワールドダイスター 夢のステラリウム 공식 사이트</span>
+                      </li>
+                    </ul>
+                  </details>
+                  <details class="service-legal-item">
+                    <summary data-i18n="options.legalPrivacyTitle">개인정보 처리방침</summary>
+                    <p data-i18n="options.legalPrivacyBody1">본 웹 앱은 회원가입·로그인 기능이 없으며, 서버로 개인정보나 플레이 데이터를 전송하지 않습니다.</p>
+                    <p data-i18n="options.legalPrivacyBody2">플레이 옵션, 플레이 기록, 레이팅, 북마크는 사용자 기기 브라우저의 로컬 저장소(localStorage)에만 저장되며 언제든 초기화·내보내기가 가능합니다.</p>
+                  </details>
+                  <details class="service-legal-item">
+                    <summary data-i18n="options.legalTermsTitle">이용약관</summary>
+                    <p data-i18n="options.legalTermsBody1">본 서비스는 학습·연습 목적의 비공식 팬 시뮬레이터로 무료 제공되며, 원작 게임의 공식 서비스가 아닙니다.</p>
+                    <p data-i18n="options.legalTermsBody2">브라우저 저장 데이터 삭제 등으로 인한 기록 손실에 대해서는 별도 복구를 지원하지 않으니 백업 기능을 활용해 주세요.</p>
+                  </details>
+                  <details class="service-legal-item">
+                    <summary data-i18n="options.legalCopyrightTitle">저작권 표시</summary>
+                    <p data-i18n="options.legalCopyrightBody1">악곡·자켓·음원·세계관 및 「ワールドダイスター 夢のステラリウム」 관련 모든 지식재산권은 KMS, Inc. 및 원작 권리사(Sirius / World Dai Star Project)에 귀속됩니다.</p>
+                    <p data-i18n="options.legalCopyrightBody2">본 시뮬레이터는 상업적 이익을 추구하지 않으며, 권리자의 요청 시 관련 에셋 연동이 즉시 중단될 수 있습니다.</p>
+                  </details>
+                </div>
+
+                <button type="button" id="btnReopenOnboarding" class="ghost-btn full-width-btn" data-i18n="options.reopenOnboarding">설치 · 이용 안내 다시 보기</button>
+              </div>
+
+              <div class="opt-gen-card danger-zone-card">
+                <div class="backup-card danger-zone">
+                  <h3 data-i18n="profile.resetTitle">로컬 기록 초기화</h3>
+                  <p data-i18n="profile.resetDesc">브라우저의 모든 플레이 기록을 삭제합니다.</p>
+                  <button type="button" id="btnResetProfile" class="ghost-btn danger-text" data-i18n="profile.resetBtn">모든 로컬 기록 초기화</button>
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+
+          <div class="modal-footer space-between">
+            <button type="button" id="btnResetOptions" class="ghost-btn" data-i18n="options.reset">기본값 초기화</button>
+            <button type="button" id="btnSaveOptions" class="primary-btn" data-i18n="options.save">적용 완료</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== UNIFIED CONFIRM MODAL (OPTIONS / PAUSE) ==================== -->
+      <div id="appConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle">
+        <div class="modal-card compact">
+          <h2 id="appConfirmTitle">확인</h2>
+          <p class="modal-sub" id="appConfirmDesc"></p>
+          <div id="appConfirmActions" class="stack-actions"></div>
+        </div>
+      </div>
+
+      <!-- ==================== SECRET 3-VP OPTIONS & LAB MODAL ==================== -->
+      <div id="vp3Modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="3-VP 실측 옵션 및 랩">
+        <div class="modal-card options-sheet">
+          <div class="modal-header">
+            <div>
+              <h2>3-VP 실측 옵션 &amp; 검증 랩</h2>
+              <p>일반 옵션 · 안내/서비스 정보의 SIRIUS 3-VP 배지 3회 클릭 전용 고급 투영 설정</p>
+            </div>
+            <button type="button" id="btnCloseVp3" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-body">
+            <label class="opt-toggle">
+              <div><strong>2겹 본체 부양 (0.095 레인)</strong><span>바탕판 위에 본체를 ③ 소실점 기준 부양 투영 (기본 ON)</span></div>
+              <input type="checkbox" id="optEnableLift" />
+            </label>
+
+            <label class="opt-toggle">
+              <div><strong>소실점 가이드선 (①/②/③)</strong><span>스테이지 위 3대 소실점 방사선 오버레이 (기본 OFF)</span></div>
+              <input type="checkbox" id="optShowGuides" />
+            </label>
+
+            <label class="opt-toggle">
+              <div><strong>궤적 비교 고스트 (k=6.0 vs m=3.8)</strong><span>바닥 등속 대비 유메스테 노트 편차 표시 (기본 OFF)</span></div>
+              <input type="checkbox" id="optCompareTrajectory" />
+            </label>
+
+            <label class="opt-toggle">
+              <div><strong>축의 행 (Pivot Line) 표시</strong><span>y_pivot = y - P·h 바닥 접점선 표시 (기본 OFF)</span></div>
+              <input type="checkbox" id="optShowPivot" />
+            </label>
+
+            <label class="opt-toggle">
+              <div><strong>3대 소실점 전체 뷰 (Zoom-out)</strong><span>화면 밖 ①, ②, ③ 소실점까지 축소 표시 (기본 OFF)</span></div>
+              <input type="checkbox" id="optZoomOut" />
+            </label>
+
+            <div class="vp3-debug-stats-box">
+              <label class="opt-toggle vp3-debug-toggle">
+                <div>
+                  <strong>테스트용 플레이어 레이팅 · 성장 조절</strong>
+                  <span>실제 저장 기록은 유지한 채 헤더·프로필의 등급 색상과 수치를 직접 확인합니다</span>
+                </div>
+                <input type="checkbox" id="optDebugStatsOverride" />
+              </label>
+
+              <div class="vp3-debug-preview-row">
+                <span class="vp3-debug-preview-lbl">상단 헤더 미리보기</span>
+                <div id="vp3StatsPreview" class="player-stat-btn vp3-stat-preview" aria-hidden="true">
+                  <span class="pstat-item">
+                    <span class="pstat-lbl">RATE</span>
+                    <strong class="pstat-val pstat-rate-val tnum" id="vp3PreviewRateChip">0.00</strong>
+                  </span>
+                  <span class="pstat-divider" aria-hidden="true"></span>
+                  <span class="pstat-item star">
+                    <svg id="vp3PreviewStarIcon" class="ui-icon star-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="vp3PreviewStarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stop-color="#fcd34d" />
+                          <stop offset="50%" stop-color="#d97706" />
+                          <stop offset="100%" stop-color="#92400e" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M12 3v12.5a3.5 3.5 0 1 1-2-3.16V6.2l7-1.7v3.2l-5 1.2V3z" fill="url(#vp3PreviewStarGrad)" stroke="none" />
+                    </svg>
+                    <strong class="pstat-val tnum" id="vp3PreviewStarChip">0.00%</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div id="vp3DebugFields" class="vp3-debug-fields">
+                <div class="vp3-debug-row">
+                  <span class="vp3-debug-lbl">RATE</span>
+                  <input type="range" id="optDebugPlayerRateRange" min="0" max="1200" step="5" />
+                  <input type="number" id="optDebugPlayerRate" min="0" max="1500" step="0.01" class="vp3-num-input tnum" aria-label="테스트 플레이어 레이팅" />
+                </div>
+                <div class="vp3-debug-row">
+                  <span class="vp3-debug-lbl">성장 %</span>
+                  <input type="range" id="optDebugSeishouRange" min="0" max="100" step="0.5" />
+                  <input type="number" id="optDebugSeishouPercent" min="0" max="100" step="0.01" class="vp3-num-input tnum" aria-label="테스트 성장 수치" />
+                  <span class="vp3-debug-unit">%</span>
+                </div>
+                <div class="vp3-debug-actions">
+                  <button type="button" id="btnResetDebugStats" class="mini-reset-btn">테스트 수치 초기화</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="vp3-lab-box">
+              <h4>3-VP 실측 검증 랩 &amp; 오프라인 내장 데모</h4>
+              <p>스냅샷 검증 랩을 실행하거나, 오프라인 신스 BGM 내장 데모 곡을 바로 테스트할 수 있습니다.</p>
+              <button type="button" id="btnOpenLabFromVp3" class="primary-btn">3-VP 실측 랩 실행</button>
+              <div id="vp3BuiltinList" class="vp3-builtin-list"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnDoneVp3" class="primary-btn">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== FIRST-VISIT LANGUAGE SELECT MODAL ==================== -->
+      <div id="langSelectModal" class="modal-backdrop lang-select-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="langSelectTitle">
+        <div class="modal-card compact lang-select-card">
+          <h2 id="langSelectTitle">언어 선택 / Language / 言語選択</h2>
+          <p class="modal-sub lang-select-sub">사용할 언어를 선택해 주세요 · Select your language · 言語を選択してください</p>
+          <div class="lang-choice-list" role="group" aria-label="Language selection">
+            <button type="button" class="lang-choice-btn" data-init-lang="ko">
+              <span class="lang-choice-name">한국어</span>
+              <span class="lang-choice-code">KO</span>
+            </button>
+            <button type="button" class="lang-choice-btn" data-init-lang="en">
+              <span class="lang-choice-name">English</span>
+              <span class="lang-choice-code">EN</span>
+            </button>
+            <button type="button" class="lang-choice-btn" data-init-lang="ja">
+              <span class="lang-choice-name">日本語</span>
+              <span class="lang-choice-code">JA</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== FIRST-VISIT ONBOARDING MODAL ==================== -->
+      <div id="onboardingModal" class="modal-backdrop onboarding-backdrop hidden" role="dialog" aria-modal="true" data-i18n-aria="onboarding.aria" aria-label="최초 접속 안내">
+        <div class="modal-card compact onboarding-card">
+          <button type="button" id="btnCloseOnboardingX" class="close-btn onboarding-close-btn" data-i18n-aria="common.close" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          <div class="onboarding-scroll-body">
+            <img src="./app-icon.webp" alt="ユメステ" class="onboarding-icon" loading="lazy" />
+            <h2 data-i18n="onboarding.title">ユメステ 안내</h2>
+            <p class="onboarding-lead" data-i18n="onboarding.lead">ワールドダイスター 夢のステラリウム 모바일 웹 리듬 엔진</p>
+            <div class="onboarding-tips">
+              <div class="ob-tip">
+                <strong data-i18n="onboarding.tip1Title">홈 화면에 앱으로 추가 (권장)</strong>
+                <p>
+                  <span data-i18n="onboarding.tip1Ios">iOS Safari: 하단 공유 → 홈 화면에 추가</span><br />
+                  <span data-i18n="onboarding.tip1And">Android Chrome: 우측 상단 메뉴 → 앱 설치 / 홈 화면에 추가</span><br />
+                  <span data-i18n="onboarding.tip1Desc">앱으로 실행하면 주소창 없이 전체화면으로 쾌적하게 플레이할 수 있습니다.</span>
+                </p>
+              </div>
+              <div class="ob-tip">
+                <strong data-i18n="onboarding.tip2Title">가로화면(랜드스케이프) 플레이 권장</strong>
+                <p data-i18n="onboarding.tip2Desc">12레인 멀티터치 및 선곡 화면은 기기를 가로 방향으로 회전했을 때 가장 쾌적하게 동작합니다.</p>
+              </div>
+            </div>
+          </div>
+          <div class="onboarding-footer">
+            <label class="ob-checkbox">
+              <input type="checkbox" id="chkOnboardingDismiss" checked />
+              <span data-i18n="onboarding.dismiss">다음 접속부터 이 안내문 다시 보지 않기</span>
+            </label>
+            <button type="button" id="btnCloseOnboarding" class="primary-btn" data-i18n="onboarding.confirm">확인하고 시작하기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== CUSTOM SIRIUS FILE / FOLDER / ENC IMPORT MODAL ==================== -->
+      <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="실제 게임 음원·채보 파일 불러오기">
+        <div class="modal-card options-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="import.title">실제 게임 음원 &amp; 채보 불러오기</h2>
+              <p data-i18n="import.sub">music/{id}/ 폴더 일괄 선택 · 다중 파일 · .enc(키 입력) 모두 지원</p>
+            </div>
+            <button type="button" id="btnCloseImport" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-body">
+            <div class="bundle-picker-row">
+              <label class="bundle-btn">
+                <span>곡 폴더 통째로 선택 (PC)</span>
+                <small>music/{id}/ 안의 1~5.txt · music_config.txt · music.mp3 · cover.png 자동 인식</small>
+                <input type="file" id="impFolderInput" webkitdirectory directory multiple />
+              </label>
+              <label class="bundle-btn">
+                <span>여러 파일 한 번에 선택 (모바일 추천)</span>
+                <small>채보(.txt/.enc) + 음원(.mp3/.wav/.ogg) + 이미지 동시 선택</small>
+                <input type="file" id="impMultiFileInput" multiple accept=".txt,.csv,.enc,audio/*,image/*" />
+              </label>
+            </div>
+
+            <div class="import-field">
+              <label for="impTitle">곡 제목</label>
+              <input id="impTitle" type="text" placeholder="예: ワナビスタ！" value="Custom Sirius Track" />
+            </div>
+
+            <div class="import-file-grid">
+              <label class="file-drop">
+                <span>1. music_config (.txt/.enc)</span>
+                <input type="file" id="impConfigFile" accept=".txt,.csv,.enc" />
+                <small id="impConfigFileName">미선택 (오프셋 0.0s)</small>
+              </label>
+              <label class="file-drop">
+                <span>2. 채보 [1~5] (.txt/.enc)</span>
+                <input type="file" id="impChartFile" accept=".txt,.csv,.enc" />
+                <small id="impChartFileName">파일 선택 또는 아래 붙여넣기</small>
+              </label>
+              <label class="file-drop">
+                <span>3. 음원 (.mp3/.wav/.ogg)</span>
+                <input type="file" id="impAudioFile" accept="audio/*" />
+                <small id="impAudioFileName">미선택 시 클럭 기반 무음 재생</small>
+              </label>
+            </div>
+
+            <details class="enc-details">
+              <summary>암호화된 원본 .enc 파일을 불러오는 경우 (선택 사항: 키 직접 입력)</summary>
+              <div class="enc-grid">
+                <div class="import-field">
+                  <label for="impInfoKey">info_key (music_config.enc용 32바이트 / 64hex)</label>
+                  <input id="impInfoKey" type="password" placeholder="보유 중인 info_key 입력" autocomplete="off" />
+                </div>
+                <div class="import-field">
+                  <label for="impChartKey">chart_key (1~5.enc용 32바이트 / 64hex)</label>
+                  <input id="impChartKey" type="password" placeholder="보유 중인 chart_key 입력" autocomplete="off" />
+                </div>
+              </div>
+            </details>
+
+            <div class="import-field">
+              <label for="impConfigText">music_config.txt 내용</label>
+              <textarea id="impConfigText" rows="2">CueSheetName,CueName,DelaySeconds,CueSheetDirectory
+Music,custom,0.000,Game</textarea>
+            </div>
+
+            <div class="import-field">
+              <label for="impChartText">채보 CSV ([1~5].txt) 미리보기 / 직접 붙여넣기</label>
+              <textarea id="impChartText" rows="5" placeholder="startTime,endTime,type,leftLane,laneLength,gimmickType,scratchLength"></textarea>
+            </div>
+            <p class="import-status" id="impStatus"></p>
+          </div>
+
+          <div class="modal-footer space-between">
+            <button type="button" id="btnCancelImport" class="ghost-btn" data-i18n="import.cancel">취소</button>
+            <button type="button" id="btnApplyImport" class="primary-btn" data-i18n="import.apply">곡 추가하고 선택</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PROFILE / RATING & SEISHOU MODAL ==================== -->
+      <div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="플레이어 레이팅 및 성장 프로필">
+        <div class="modal-card options-sheet profile-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="profile.title">플레이어 레이팅 · 성장(星章)</h2>
+            </div>
+            <button type="button" id="btnCloseProfile" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div id="profileScrollBody" class="profile-scroll-body">
+            <div class="profile-hero" id="profileHero">
+              <div class="profile-stat-cards" role="tablist" aria-label="레이팅 / 성장 전환">
+                <div class="pstat-card is-clickable active" id="profRateCard" data-prof-tab="rating" role="tab" tabindex="0" aria-selected="true">
+                  <span class="pstat-label" data-i18n="profile.rateCardLabel">플레이어 레이팅 (TOP 30)</span>
+                  <strong class="pstat-val tnum" id="profRateVal">0.00</strong>
+                  <span class="pstat-sub" id="profRateSub">白 (BEGINNER) · 다음 200.00</span>
+                  <div class="pstat-progress-track" id="profRateProgressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="pstat-progress-fill" id="profRateProgressFill"></div>
+                  </div>
+                </div>
+                <div class="pstat-card is-clickable" id="profStarCard" data-prof-tab="seishou" role="tab" tabindex="0" aria-selected="false">
+                  <span class="pstat-label" data-i18n="profile.starCardLabel">성장(星章) 획득률 (OLIVIER)</span>
+                  <strong class="pstat-val tnum" id="profStarVal">0.00%</strong>
+                  <span class="pstat-sub" id="profStarSub">성장 · 0 / 0 (이론치 0곡)</span>
+                  <div class="pstat-progress-track" id="profStarProgressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="pstat-progress-fill" id="profStarProgressFill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-lamp-bar">
+                <span><span data-i18n="profile.played">플레이</span> <strong class="tnum" id="profPlayedCount">0</strong></span>
+                <span>FC <strong class="tnum" id="profFcCount">0</strong></span>
+                <span>AP <strong class="tnum" id="profApCount">0</strong></span>
+                <span>AP+ <strong class="tnum" id="profApPlusCount">0</strong></span>
+              </div>
+
+              <div id="profCourseEmblem" class="prof-course-emblem"></div>
+            </div>
+
+            <div class="profile-sticky-dock" id="profileStickyDock">
+              <div class="profile-compact-bar" id="profileCompactBar" aria-hidden="true">
+                <div class="pcb-chip is-clickable active" id="profCompactRateChip" data-prof-tab="rating" role="tab" tabindex="0" aria-selected="true">
+                  <span class="pcb-lbl">RATE</span>
+                  <strong class="pcb-val tnum" id="profCompactRateVal">0.00</strong>
+                </div>
+                <div class="pcb-chip is-clickable" id="profCompactStarChip" data-prof-tab="seishou" role="tab" tabindex="0" aria-selected="false">
+                  <span class="pcb-lbl">♪</span>
+                  <strong class="pcb-val tnum" id="profCompactStarVal">0.00%</strong>
+                </div>
+                <div class="pcb-chip is-clickable" id="profCompactDanChip" data-prof-tab="dan" role="tab" tabindex="0" aria-selected="false">
+                  <span class="pcb-lbl">DAN</span>
+                  <strong class="pcb-val tnum" id="profDanCountBadge">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-tab-bar" role="tablist" aria-label="프로필 상세 탭">
+              <button type="button" class="ctx-pill active" data-prof-tab="rating" data-i18n="profile.tabRating">레이팅 TOP 30</button>
+              <button type="button" class="ctx-pill" data-prof-tab="seishou" data-i18n="profile.tabSeishou">성장 (OLIVIER)</button>
+              <button type="button" class="ctx-pill" data-prof-tab="dan" data-i18n="profile.tabDan">단위 · 코스 보상</button>
+            </div>
+
+            <div class="profile-panes">
+            <div class="opt-pane active" data-prof-pane="rating">
+              <p class="prof-hint" data-i18n="profile.ratingHint">OLIVIER · Long Ver. · ヤネウラ를 제외한 정규 채보의 단곡 레이트 상위 30개 합계가 플레이어 레이팅이 됩니다.</p>
+              <div id="profRatingList" class="record-list"></div>
+            </div>
+
+            <div class="opt-pane" data-prof-pane="seishou">
+              <p class="prof-hint" data-i18n="profile.seishouHint">Long Ver. · ヤネウラ를 제외한 정규 OLIVIER 채보에서 AP 달성 + PERFECT+ 미만 10개 이하 기록 시 단곡 최대 성장(星章) (난이도+6)×10에 도달합니다.</p>
+              <div id="profSeishouList" class="record-list"></div>
+            </div>
+
+            <div class="opt-pane" data-prof-pane="dan">
+              <p class="prof-hint" data-i18n="profile.danHint">단위 인정 및 공식 코스 합격 시 획득하는 칭호 보상입니다. 대표 보상을 지정해 프로필 상단에 표시할 수 있습니다.</p>
+              <div id="profDanList" class="record-list"></div>
+            </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnDoneProfile" class="primary-btn" data-i18n="common.close">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== BOOKMARK FOLDERS & SHARE MODAL ==================== -->
+      <div id="bookmarkModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="북마크 폴더 관리 및 공유">
+        <div class="modal-card options-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="bookmark.title">북마크 폴더 관리</h2>
+            </div>
+            <button type="button" id="btnCloseBookmark" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-body">
+            <div class="bm-current-box" id="bmCurrentSongBox">
+              <strong id="bmCurrentSongLabel">현재 선택 곡</strong>
+              <div id="bmCurrentToggleList" class="bm-toggle-pills"></div>
+            </div>
+
+            <div class="bm-add-row">
+              <input id="inpNewBookmarkName" type="text" maxlength="32" data-i18n-placeholder="bookmark.namePlaceholder" placeholder="새 북마크 폴더 이름" />
+              <button type="button" id="btnAddBookmarkFolder" class="primary-btn bm-add-btn" data-i18n="bookmark.addFolder">+ 폴더 추가</button>
+            </div>
+
+            <div id="bmFolderManageList" class="record-list"></div>
+
+            <details id="bmShareDetails" class="backup-card bm-share-details">
+              <summary class="bm-share-summary" data-i18n="bookmark.shareTitle">북마크 공유 · 불러오기</summary>
+              <div class="bm-share-body">
+                <div class="backup-import-row">
+                  <button type="button" id="btnExportAllBookmarks" class="secondary-btn" data-i18n="bookmark.exportAll">전체 JSON 내보내기</button>
+                  <label class="secondary-btn file-btn">
+                    <span data-i18n="bookmark.importFile">JSON 파일 불러오기</span>
+                    <input type="file" id="inpImportBookmarkFile" accept=".json,application/json" />
+                  </label>
+                </div>
+                <textarea id="inpImportBookmarkText" rows="3" data-i18n-placeholder="bookmark.importPlaceholder" placeholder="공유받은 북마크 JSON 코드를 여기에 붙여넣으세요"></textarea>
+                <button type="button" id="btnImportBookmarkCode" class="primary-btn" data-i18n="bookmark.importCode">코드로 북마크 불러오기</button>
+              </div>
+            </details>
+            <p id="bmShareStatus" class="import-status"></p>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnDoneBookmark" class="primary-btn" data-i18n="common.close">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== ALL-SONG DIFFICULTY STATS MODAL ==================== -->
+      <div id="statsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="전곡 달성률 및 랭크 통계">
+        <div class="modal-card options-sheet stats-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 data-i18n="stats.title">전곡 달성률 · 랭크 통계</h2>
+            </div>
+            <button type="button" id="btnCloseStats" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-body">
+            <div class="stats-toolbar">
+              <div class="ilp-seg" role="tablist" aria-label="통계 집계 범위">
+                <button type="button" class="ilp-btn active" data-stats-scope="official" data-i18n="stats.scopeOfficial">정규 곡 (Short)</button>
+                <button type="button" class="ilp-btn" data-stats-scope="all" data-i18n="stats.scopeAll">전체 (Long 포함)</button>
+              </div>
+              <div id="statsSummaryBar" class="stats-summary-bar tnum"></div>
+            </div>
+
+            <div class="stats-table-block">
+              <h3 class="stats-block-title" data-i18n="stats.rankTableTitle">난이도별 랭크 분포</h3>
+              <div class="res-fs-table-wrap stats-table-wrap">
+                <table class="res-fs-table stats-table" aria-label="난이도별 랭크 분포표">
+                  <thead id="statsRankHead"></thead>
+                  <tbody id="statsRankBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="stats-table-block">
+              <h3 class="stats-block-title" data-i18n="stats.lampTableTitle">난이도별 램프 · 평균 달성률</h3>
+              <div class="res-fs-table-wrap stats-table-wrap">
+                <table class="res-fs-table stats-table" aria-label="난이도별 램프 및 달성률 분포표">
+                  <thead id="statsLampHead"></thead>
+                  <tbody id="statsLampBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnDoneStats" class="primary-btn" data-i18n="common.close">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== CUSTOM COURSE BUILDER / IMPORT MODAL ==================== -->
+      <div id="courseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" data-i18n-aria="course.modalTitle" aria-label="자작 코스 편집 및 불러오기">
+        <div class="modal-card options-sheet course-builder-sheet">
+          <div class="modal-header">
+            <div>
+              <h2 id="courseModalTitle" data-i18n="course.createTitle">자작 코스 만들기</h2>
+            </div>
+            <button type="button" id="btnCloseCourseModal" class="close-btn" aria-label="닫기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>
+          </div>
+
+          <div class="options-body course-modal-body" id="courseModalBody"></div>
+
+          <div class="modal-footer space-between" id="courseModalFooter">
+            <span class="filter-summary tnum" id="courseFooterStatus"></span>
+            <div class="course-modal-footer-actions" id="courseModalFooterActions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== COURSE TRACK DETAILS MODAL (단곡 성적 확인) ==================== -->
+      <div id="courseTrackDetailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" data-i18n-aria="course.trackDetailsBtn" aria-label="단곡 성적 확인">
+        <div class="modal-card ctd-modal-card">
+          <div class="ctd-header">
+            <span class="ctd-header-title">✦ <span data-i18n="course.trackDetailsBtn">단곡 성적 확인</span> ✦</span>
+          </div>
+          <div id="courseTrackDetailsBody" class="ctd-body"></div>
+          <div class="ctd-footer">
+            <button type="button" id="btnCloseCourseTrackDetails" class="secondary-btn ctd-close-btn" data-i18n="common.close">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 악곡 시작 → 플레이 화면 전환 오버레이 (StageStartTransition) -->
+      <div id="stageStartTransition" class="stage-start-transition hidden" aria-live="polite" aria-hidden="true"></div>
+
+      <!-- 결과 화면 → 악곡 목록 복귀 전환 오버레이 (MenuReturnTransition) -->
+      <div id="menuReturnTransition" class="menu-return-transition hidden" aria-live="polite" aria-hidden="true"></div>
+
+      <!-- ==================== MOBILE PORTRAIT BLOCKER OVERLAY ==================== -->
+      <div id="portraitBlocker" class="portrait-blocker hidden" role="alertdialog" aria-modal="true" aria-labelledby="portraitBlockerTitle">
+        <div class="portrait-blocker-inner">
+          <div class="rotate-device-icon" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 48 48">
+              <rect x="14" y="6" width="20" height="36" rx="4" />
+              <circle cx="24" cy="36" r="1.8" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <h2 id="portraitBlockerTitle" data-i18n="portrait.title">가로 화면으로 전환해주세요</h2>
+          <p data-i18n="portrait.desc">이 게임은 가로 화면에 최적화되어 있습니다. 기기를 가로로 돌려주세요.</p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

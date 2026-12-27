@@ -1,0 +1,6 @@
+.cache
+dist
+node_modules
+music
+tests
+.git
