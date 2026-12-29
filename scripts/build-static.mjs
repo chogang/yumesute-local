@@ -9,6 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
+import { detectMasterAssetRoot, detectMusicAssetRoots } from '../src/local-assets.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -43,35 +44,11 @@ async function copyDirRecursive(srcDir, destDir) {
 }
 
 async function bundleLocalGameAssets() {
-  let masterRoot = null;
-  for (const dir of LOCAL_ASSET_DIRS) {
-    try {
-      await fs.access(path.join(dir, 'master', 'MusicMaster.json'));
-      masterRoot = dir;
-      break;
-    } catch {
-      // try next
-    }
-  }
+  const masterRoot = await detectMasterAssetRoot(LOCAL_ASSET_DIRS);
   if (!masterRoot) {
     throw new Error('통합할 로컬 게임 에셋(master/MusicMaster.json)을 찾을 수 없습니다.');
   }
-  let musicRoot = null;
-  for (const dir of LOCAL_ASSET_DIRS) {
-    try {
-      await fs.access(path.join(dir, 'music', '1', 'music.mp3'));
-      musicRoot = dir;
-      break;
-    } catch {
-      try {
-        await fs.access(path.join(dir, 'music', '1', 'cover_thumb.webp'));
-        musicRoot = dir;
-        break;
-      } catch {
-        // try next
-      }
-    }
-  }
+  const musicInfo = await detectMusicAssetRoots(LOCAL_ASSET_DIRS);
 
   let copied = 0;
   try {
@@ -85,10 +62,10 @@ async function bundleLocalGameAssets() {
   } catch {
     // ignore missing another.json
   }
-  if (musicRoot) {
-    copied += await copyDirRecursive(path.join(musicRoot, 'music'), path.join(DIST, 'music'));
+  for (const root of [...musicInfo.roots].reverse()) {
+    copied += await copyDirRecursive(path.join(root.dir, 'music'), path.join(DIST, 'music'));
   }
-  return { activeRoot: musicRoot || masterRoot, copied };
+  return { activeRoot: musicInfo.primaryDir || masterRoot, copied };
 }
 
 const ROOT_FILES = [

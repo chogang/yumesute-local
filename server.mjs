@@ -11,6 +11,11 @@ import {
   buildCatalogFromMasters,
   splitCatalogAndYaneura,
 } from './src/sirius-client.js';
+import {
+  ALLOWED_MUSIC_FILES,
+  detectLocalAssetStatus,
+  formatStartupAssetDiagnostics,
+} from './src/local-assets.mjs';
 
 const IS_SEA = typeof sea?.isSea === 'function' && sea.isSea();
 const APP_ROOT = IS_SEA
@@ -44,7 +49,7 @@ function parseCliArgs(argv) {
       opts.host = argv[++i];
     } else if (arg === '--port' && argv[i + 1]) {
       const p = Number(argv[++i]);
-      if (Number.isInteger(p) && p > 0 && p <= 65535) {
+      if (Number.isInteger(p) && p >= 0 && p <= 65535) {
         opts.port = p;
         opts.explicitPort = true;
       }
@@ -66,6 +71,17 @@ const SHOULD_AUTO_OPEN =
   CLI_OPTS.open !== null
     ? CLI_OPTS.open
     : IS_SEA && process.env.NO_OPEN !== '1';
+
+const EXPLICIT_ASSET_DIR = CLI_OPTS.assetsDir
+  ? path.resolve(CLI_OPTS.assetsDir)
+  : process.env.LOCAL_ASSETS_DIR
+    ? path.resolve(process.env.LOCAL_ASSETS_DIR)
+    : null;
+const EXPLICIT_ASSET_SOURCE = CLI_OPTS.assetsDir
+  ? '--assets'
+  : process.env.LOCAL_ASSETS_DIR
+    ? 'LOCAL_ASSETS_DIR'
+    : null;
 
 const LOCAL_MUSIC_DIR = path.join(APP_ROOT, 'music');
 const LOCAL_ASSET_DIRS = [
@@ -137,22 +153,6 @@ const MIME_TYPES = {
   '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4',
 };
-
-const ALLOWED_MUSIC_FILES = new Set([
-  'music_config.txt',
-  '1.txt',
-  '2.txt',
-  '3.txt',
-  '4.txt',
-  '5.txt',
-  'music.mp3',
-  'musicpreview.mp3',
-  'cover_thumb.webp',
-  'cover.webp',
-  'background.webp',
-  'cover.png',
-  'background.png',
-]);
 
 const ALLOWED_MASTER_FILES = new Set([
   'MusicMaster.json',
@@ -274,27 +274,6 @@ async function fetchSiriusAsset(relPath) {
   const err = new Error(`로컬 에셋을 찾을 수 없습니다: ${cleanRel}`);
   err.statusCode = 404;
   throw err;
-}
-
-async function detectPrimaryLocalAssetDir() {
-  for (const baseDir of LOCAL_ASSET_DIRS) {
-    if (await fileExists(path.join(baseDir, 'master', 'MusicMaster.json'))) {
-      return baseDir;
-    }
-  }
-  return null;
-}
-
-async function detectPrimaryMusicAssetDir() {
-  for (const baseDir of LOCAL_ASSET_DIRS) {
-    if (
-      (await fileExists(path.join(baseDir, 'music', '1', 'music.mp3'))) ||
-      (await fileExists(path.join(baseDir, 'music', '1', 'cover_thumb.webp')))
-    ) {
-      return baseDir;
-    }
-  }
-  return null;
 }
 
 let cachedCatalog = null;
@@ -660,8 +639,14 @@ server.listen(PORT, HOST, async () => {
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
   const localUrl = `http://127.0.0.1:${actualPort}`;
-  const activeMasterDir = await detectPrimaryLocalAssetDir();
-  const activeMusicDir = await detectPrimaryMusicAssetDir();
+  const assetStatus = await detectLocalAssetStatus({
+    assetDirs: LOCAL_ASSET_DIRS,
+    explicitDir: EXPLICIT_ASSET_DIR,
+    explicitSource: EXPLICIT_ASSET_SOURCE,
+    isSea: IS_SEA,
+    hasEmbeddedMaster: IS_SEA && SEA_ASSET_KEYS.has('master/MusicMaster.json'),
+  });
+  const { infoLines, warningLines } = formatStartupAssetDiagnostics(assetStatus);
   console.log(`Yumesute Mobile Web App (${IS_SEA ? 'Standalone EXE' : 'Local Offline Edition'}) running:`);
   console.log(`  Local:   ${localUrl}`);
   if (HOST === '0.0.0.0') {
@@ -670,12 +655,8 @@ server.listen(PORT, HOST, async () => {
     }
   }
   console.log(`  Local music folder: ${LOCAL_MUSIC_DIR}`);
-  console.log(`  Local master root:  ${activeMasterDir || (IS_SEA ? 'embedded' : 'not found')}`);
-  if (activeMusicDir) {
-    console.log(`  Local music root:   ${activeMusicDir}`);
-  } else {
-    console.warn(`  [Warning] Actual media/charts not found in local-assets/music/{id}/.`);
-  }
+  for (const line of infoLines) console.log(line);
+  for (const line of warningLines) console.warn(line);
   if (SHOULD_AUTO_OPEN) {
     openBrowserUrl(localUrl);
   }
